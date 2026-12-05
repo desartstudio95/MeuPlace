@@ -15,7 +15,7 @@ export function Layout({ children }: LayoutProps) {
   const { propertiesToCompare } = useCompare();
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50 overflow-x-hidden w-full relative">
+    <div className="min-h-screen flex flex-col bg-white overflow-x-hidden w-full relative">
       <PreLaunchBanner />
       <Navbar />
       <motion.main 

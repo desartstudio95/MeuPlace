@@ -13,6 +13,7 @@
   --color-brand-purple: #cb6ce6;
   --color-brand-purple-hover: #b55cd0;
   --color-brand-purple-light: #f5e6fa;
+  --color-brand-navy: #0f2447;
 
   @keyframes marquee {
     0% { transform: translateX(0); }

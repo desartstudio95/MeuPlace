@@ -1,23 +1,75 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Search, MapPin, Home as HomeIcon, DollarSign, Bed, Maximize, ChevronUp, ChevronDown, Building2, ShieldCheck, Crown, Star, Award, User, Key, Heart, MousePointer2, Sparkles, Hotel, Users, ArrowRight, Facebook, Instagram, Rocket, Flame, CheckCircle2 } from 'lucide-react';
+import {
+  Search,
+  MapPin,
+  Home as HomeIcon,
+  DollarSign,
+  Bed,
+  Maximize,
+  ChevronUp,
+  ChevronDown,
+  Building2,
+  ShieldCheck,
+  Crown,
+  Star,
+  Award,
+  Hotel,
+  Users,
+  ArrowRight,
+  Facebook,
+  Instagram,
+  Rocket,
+  Flame,
+  CheckCircle2,
+  Trees,
+  Briefcase,
+  Store,
+  Warehouse,
+  BadgeCheck,
+  PhoneCall,
+  Sparkles
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PropertyCard } from '@/components/PropertyCard';
+import { PropertyCard, PropertyCardSkeleton } from '@/components/PropertyCard';
 import { PropertyMap } from '@/components/PropertyMap';
 import { LOCATIONS, CATEGORIES, Property, PremiumAgency, Resort } from '@/types';
 import { collection, query, getDocs, limit, where, doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
 import { handleFirestoreError, OperationType } from '@/lib/firestoreUtils';
-
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { SEO } from '@/components/SEO';
+
+const CATEGORY_META: Record<string, { icon: typeof HomeIcon; subtitle: string }> = {
+  Apartamento: { icon: Building2, subtitle: 'Espaços urbanos modernos' },
+  Vivenda: { icon: HomeIcon, subtitle: 'Casas para toda a família' },
+  Terreno: { icon: Trees, subtitle: 'Oportunidades para construir' },
+  Escritório: { icon: Briefcase, subtitle: 'Ambientes profissionais' },
+  Loja: { icon: Store, subtitle: 'Pontos comerciais estratégicos' },
+  Armazém: { icon: Warehouse, subtitle: 'Logística e armazenagem' }
+};
+
+const LOCATION_DESCRIPTIONS: Record<string, string> = {
+  'Maputo Cidade': 'Capital - Grande oferta de imóveis',
+  'Matola': 'Área metropolitana em expansão',
+  'Beira': 'Sofala - Oportunidades comerciais',
+  'Nampula': 'Norte - Crescimento urbano',
+  'Pemba': 'Cabo Delgado - Turismo e Investimento',
+  'Inhambane': 'Destinos costeiros e lazer',
+  'Xai-Xai': 'Gaza - Habitação e turismo',
+  'Tete': 'Centro - Polo industrial',
+  'Quelimane': 'Zambézia - Comércio e serviços',
+  'Lichinga': 'Niassa - Oportunidades regionais',
+  'Chimoio': 'Manica - Centro comercial e agrícola'
+};
 
 export function Home() {
   const navigate = useNavigate();
   const { userProfile, loading: authLoading } = useAuth();
+  const [transactionType, setTransactionType] = useState<'' | 'Venda' | 'Arrendamento'>('');
   const [searchTerm, setSearchTerm] = useState('');
   const [location, setLocation] = useState('');
   const [category, setCategory] = useState('');
@@ -26,6 +78,7 @@ export function Home() {
   const [minArea, setMinArea] = useState('');
   const [isSearchExpanded, setIsSearchExpanded] = useState(true);
   const [featuredProperties, setFeaturedProperties] = useState<Property[]>([]);
+  const [loadingFeatured, setLoadingFeatured] = useState(true);
   const [premiumAgencies, setPremiumAgencies] = useState<PremiumAgency[]>([]);
   const [resorts, setResorts] = useState<Resort[]>([]);
   const [featuredAgents, setFeaturedAgents] = useState<any[]>([]);
@@ -40,21 +93,23 @@ export function Home() {
   useEffect(() => {
     const fetchFeaturedProperties = async () => {
       try {
+        setLoadingFeatured(true);
         const q = query(
           collection(db, 'properties'),
           where('isApproved', '==', true),
           where('isPromoted', '==', true),
-          limit(6)
+          limit(8)
         );
         const querySnapshot = await getDocs(q);
         const fetchedProperties: Property[] = [];
-        querySnapshot.forEach((doc) => {
-          fetchedProperties.push({ id: doc.id, ...doc.data() } as Property);
+        querySnapshot.forEach((docSnap) => {
+          fetchedProperties.push({ id: docSnap.id, ...docSnap.data() } as Property);
         });
-        
         setFeaturedProperties(fetchedProperties);
       } catch (error) {
         handleFirestoreError(error, OperationType.GET, 'properties');
+      } finally {
+        setLoadingFeatured(false);
       }
     };
 
@@ -63,13 +118,10 @@ export function Home() {
         const agenciesQ = query(collection(db, 'premium_agencies'), where('isActive', '==', true));
         const agenciesSnapshot = await getDocs(agenciesQ);
         const fetchedAgencies: PremiumAgency[] = [];
-        agenciesSnapshot.forEach((doc) => {
-          fetchedAgencies.push({ id: doc.id, ...doc.data() } as PremiumAgency);
+        agenciesSnapshot.forEach((docSnap) => {
+          fetchedAgencies.push({ id: docSnap.id, ...docSnap.data() } as PremiumAgency);
         });
-        
-        // Sort in memory to avoid requiring a composite index
         fetchedAgencies.sort((a, b) => (a.order || 0) - (b.order || 0));
-        
         setPremiumAgencies(fetchedAgencies);
       } catch (error) {
         handleFirestoreError(error, OperationType.GET, 'premium_agencies');
@@ -81,8 +133,8 @@ export function Home() {
         const resortsQ = query(collection(db, 'resorts'), limit(6));
         const resortsSnapshot = await getDocs(resortsQ);
         const fetchedResorts: Resort[] = [];
-        resortsSnapshot.forEach((doc) => {
-          fetchedResorts.push({ id: doc.id, ...doc.data() } as Resort);
+        resortsSnapshot.forEach((docSnap) => {
+          fetchedResorts.push({ id: docSnap.id, ...docSnap.data() } as Resort);
         });
         setResorts(fetchedResorts);
       } catch (error) {
@@ -95,17 +147,11 @@ export function Home() {
         const agentsQ = query(collection(db, 'featured_agents'));
         const agentsSnapshot = await getDocs(agentsQ);
         const fetchedAgents: any[] = [];
-        agentsSnapshot.forEach((doc) => {
-          fetchedAgents.push({ id: doc.id, ...doc.data() });
+        agentsSnapshot.forEach((docSnap) => {
+          fetchedAgents.push({ id: docSnap.id, ...docSnap.data() });
         });
-        
         fetchedAgents.sort((a, b) => (a.order || 0) - (b.order || 0));
-        
-        if (fetchedAgents.length > 0) {
-          setFeaturedAgents(fetchedAgents);
-        } else {
-          setFeaturedAgents([]);
-        }
+        setFeaturedAgents(fetchedAgents);
       } catch (error) {
         handleFirestoreError(error, OperationType.GET, 'featured_agents');
       }
@@ -140,740 +186,888 @@ export function Home() {
 
   const handleSearch = () => {
     const params = new URLSearchParams();
+    if (transactionType) params.append('type', transactionType);
     if (location) params.append('location', location);
     if (category) params.append('category', category);
     if (maxPrice) params.append('maxPrice', maxPrice);
     if (bedrooms) params.append('bedrooms', bedrooms);
     if (minArea) params.append('minArea', minArea);
-    
-    // Note: searchTerm is not currently used in Properties filter logic in the provided snippet, 
-    // but we can pass it as a generic 'q' param or map it to title search if implemented later.
-    // For now, let's assume the user wants to filter by the explicit fields.
-    
+    if (searchTerm.trim()) params.append('q', searchTerm.trim());
+
     navigate(`/properties?${params.toString()}`);
   };
 
+  const renderHeroTitle = () => {
+    if (settings.heroTitle.includes('Moçambique')) {
+      const parts = settings.heroTitle.split('Moçambique');
+      return (
+        <>
+          {parts[0]}
+          <span className="relative inline-block text-brand-navy">
+            <span className="relative z-10">Moçambique</span>
+            <span
+              aria-hidden="true"
+              className="absolute left-0 right-0 bottom-1 h-3 sm:h-3.5 bg-brand-green/80 -rotate-1 rounded-full z-0"
+            />
+          </span>
+          {parts.slice(1).join('Moçambique')}
+        </>
+      );
+    }
+    return settings.heroTitle;
+  };
+
   return (
-    <div className="flex flex-col min-h-screen">
-      <SEO 
-        title="Início" 
-        description={settings.heroSubtitle || "A forma mais simples e segura de comprar, vender ou arrendar o teu place."} 
+    <div className="flex flex-col min-h-screen bg-white">
+      <SEO
+        title="Início"
+        description={settings.heroSubtitle || "A forma mais simples e segura de comprar, vender ou arrendar o teu place."}
       />
-      {/* Hero Section */}
-      <section className="relative min-h-[58vh] sm:min-h-[520px] lg:min-h-[560px] flex items-center justify-center overflow-hidden bg-brand-purple">
+
+      {/* B. HERO SECTION COM PESQUISA INTEGRADA */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-slate-50 to-white border-b border-gray-100">
+        {/* Imagem imobiliária de fundo configurada */}
         <div className="absolute inset-0 z-0">
-          <motion.img
-            initial={{ scale: 1.1 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 10, repeat: Infinity, repeatType: "reverse", ease: "linear" }}
+          <img
             src={settings.heroImage}
-            alt="Hero Background"
-            className="w-full h-full object-cover opacity-90"
+            alt="Imóveis em Moçambique"
+            className="w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-brand-purple/40 via-brand-purple/70 to-brand-purple/95" />
-          
-          {/* Decorative Elements */}
-          <div className="absolute inset-0 pointer-events-none">
-            <motion.div 
-              animate={{ y: [0, -20, 0], rotate: [0, 10, 0] }}
-              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute top-[12%] left-[8%] text-white/10"
-            >
-              <HomeIcon size={100} />
-            </motion.div>
-            <motion.div 
-              animate={{ y: [0, 20, 0], rotate: [0, -10, 0] }}
-              transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute bottom-[16%] right-[12%] text-white/10"
-            >
-              <Key size={80} />
-            </motion.div>
-            <motion.div 
-              animate={{ scale: [1, 1.2, 1] }}
-              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute top-[35%] right-[8%] text-white/5"
-            >
-              <Heart size={65} />
-            </motion.div>
-          </div>
+          {/* Scrim suave luminoso à esquerda para leitura confortável em azul-marinho */}
+          <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/88 to-white/45 sm:to-white/30" />
+          <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-white/40" />
         </div>
 
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-14 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 25 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
-          >
-            <div className="flex flex-wrap items-center justify-center gap-2.5 mb-4 sm:mb-5">
-              <Link 
-                to="/plans"
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-green text-gray-950 text-xs sm:text-sm font-extrabold shadow-lg hover:bg-brand-green-hover transition-all hover:scale-105"
-              >
-                <span className="flex h-2 w-2 rounded-full bg-gray-950 animate-ping" />
-                <span>🚀 Pré-Lançamento: Agentes anunciam por 500 MT/mês →</span>
-              </Link>
-            </div>
-            
-            <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight mb-3 sm:mb-4 leading-tight" dangerouslySetInnerHTML={{ __html: settings.heroTitle.replace('Moçambique', '<span class="text-brand-green drop-shadow-[0_0_15px_rgba(114,227,49,0.5)]">Moçambique</span>') }}>
-            </h1>
-            <p className="text-sm sm:text-lg md:text-xl text-gray-200 max-w-2xl mx-auto mb-6 sm:mb-8 font-medium">
-              {settings.heroSubtitle}
-            </p>
-          </motion.div>
-
-          {/* Search Box */}
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.15 }}
-            className="max-w-5xl mx-auto bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl overflow-hidden border border-white/20 transition-all duration-300"
-          >
-            <div className="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-3.5 border-b border-gray-100 bg-gray-50/80">
-              <div className="flex items-center gap-2.5 text-gray-800 font-semibold text-sm sm:text-base">
-                <div className="p-1.5 bg-brand-green/10 rounded-lg">
-                  <Search className="h-4 w-4 sm:h-5 sm:w-5 text-brand-green" />
-                </div>
-                <span>Encontre seu imóvel ideal</span>
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20">
+          {/* Bloco Editorial do Hero */}
+          <div className="max-w-3xl">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+            >
+              <div className="mb-4 flex flex-wrap items-center gap-2.5">
+                <Link
+                  to="/plans"
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-green text-brand-navy text-xs sm:text-sm font-bold shadow-xs hover:bg-brand-green-hover transition-colors"
+                >
+                  <span>🚀 Pré-Lançamento: Agentes anunciam por 500 MT/mês →</span>
+                </Link>
               </div>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={() => setIsSearchExpanded(!isSearchExpanded)}
-                className="h-8 w-8 sm:h-9 sm:w-9 p-0 text-gray-500 hover:text-brand-purple hover:bg-brand-purple/10 rounded-full"
-              >
-                {isSearchExpanded ? <ChevronUp className="h-5 w-5 sm:h-6 sm:w-6" /> : <ChevronDown className="h-5 w-5 sm:h-6 sm:w-6" />}
-              </Button>
+
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-brand-navy tracking-tight leading-[1.12] mb-4 text-balance">
+                {renderHeroTitle()}
+              </h1>
+
+              <p className="text-base sm:text-lg text-slate-600 max-w-2xl mb-8 leading-relaxed font-medium">
+                {settings.heroSubtitle}
+              </p>
+            </motion.div>
+          </div>
+
+          {/* Caixa Branca Flutuante de Pesquisa */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.1 }}
+            className="bg-white rounded-2xl shadow-[0_12px_40px_rgba(15,36,71,0.08)] border border-gray-100 overflow-hidden"
+          >
+            {/* Cabeçalho da Pesquisa: Tabs Comprar/Arrendar + Botão Expandir */}
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 border-b border-gray-100 bg-slate-50/60">
+              <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl border border-gray-200/80 shadow-2xs">
+                {[
+                  { id: '', label: 'Todos' },
+                  { id: 'Venda', label: 'Comprar' },
+                  { id: 'Arrendamento', label: 'Arrendar' }
+                ].map((tab) => {
+                  const active = transactionType === tab.id;
+                  return (
+                    <button
+                      key={tab.label}
+                      type="button"
+                      onClick={() => setTransactionType(tab.id as '' | 'Venda' | 'Arrendamento')}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+                        active
+                          ? 'bg-brand-green text-brand-navy shadow-xs'
+                          : 'text-slate-600 hover:text-brand-navy hover:bg-gray-50'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                  <Search className="h-3.5 w-3.5 text-brand-purple" />
+                  Encontre seu imóvel ideal
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsSearchExpanded(!isSearchExpanded)}
+                  className="h-8 px-2.5 text-xs font-medium text-slate-500 hover:text-brand-purple hover:bg-brand-purple-light/50 rounded-lg"
+                  aria-label={isSearchExpanded ? 'Recolher filtros adicionais' : 'Mostrar filtros adicionais'}
+                >
+                  <span className="mr-1">{isSearchExpanded ? 'Menos filtros' : 'Mais filtros'}</span>
+                  {isSearchExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                </Button>
+              </div>
             </div>
-            
-            {isSearchExpanded && (
-              <div className="p-3.5 sm:p-5 animate-in slide-in-from-top-2 duration-200">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-3.5">
-                  <div className="col-span-1 sm:col-span-2 relative">
-                    <Search className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
-                    <Input 
-                      placeholder="O que procura? (ex: Apartamento T3)" 
-                      className="pl-10 h-11 sm:h-12 text-sm sm:text-base"
+
+            {/* Linha Principal de Pesquisa */}
+            <div className="p-4 sm:p-5 space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+                {/* Onde? (Localização) */}
+                <div className="lg:col-span-4 relative">
+                  <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-brand-purple pointer-events-none" />
+                  <select
+                    aria-label="Localização"
+                    className="w-full h-12 pl-10 pr-9 rounded-xl border border-gray-200 bg-white text-sm font-medium text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-purple/40 focus:border-brand-purple appearance-none transition-colors"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                  >
+                    <option value="">Onde? (Todas as localizações)</option>
+                    {LOCATIONS.map((loc) => (
+                      <option key={loc} value={loc}>{loc}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                </div>
+
+                {/* Tipo de Imóvel (Categoria) */}
+                <div className="lg:col-span-3 relative">
+                  <HomeIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-brand-purple pointer-events-none" />
+                  <select
+                    aria-label="Categoria"
+                    className="w-full h-12 pl-10 pr-9 rounded-xl border border-gray-200 bg-white text-sm font-medium text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-purple/40 focus:border-brand-purple appearance-none transition-colors"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                  >
+                    <option value="">Tipo de imóvel (Todos)</option>
+                    {CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                </div>
+
+                {/* Preço Máximo */}
+                <div className="lg:col-span-3 relative">
+                  <DollarSign className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-700 pointer-events-none" />
+                  <Input
+                    type="number"
+                    placeholder="Preço Máx (MZN)"
+                    className="pl-10 h-12 rounded-xl border-gray-200 text-sm font-medium text-brand-navy placeholder:text-slate-400 focus-visible:ring-brand-purple/40"
+                    value={maxPrice}
+                    onChange={(e) => setMaxPrice(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                  />
+                </div>
+
+                {/* Botão Pesquisar (Lilás) */}
+                <div className="lg:col-span-2">
+                  <Button
+                    type="button"
+                    onClick={handleSearch}
+                    className="w-full h-12 bg-brand-purple hover:bg-brand-purple-hover text-white font-bold text-sm rounded-xl shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2"
+                  >
+                    <Search className="h-4 w-4" />
+                    <span>Pesquisar</span>
+                  </Button>
+                </div>
+              </div>
+
+              {/* Filtros Secundários Preservados */}
+              {isSearchExpanded && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-gray-100">
+                  <div className="relative">
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                    <Input
+                      placeholder="O que procura? (ex: Apartamento T3)"
+                      className="pl-10 h-11 rounded-xl border-gray-200 text-sm text-brand-navy placeholder:text-slate-400"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                     />
                   </div>
-                  <div className="relative">
-                    <MapPin className="absolute left-3 top-3 h-5 w-5 text-gray-400 pointer-events-none" />
-                    <select 
-                      className="w-full h-11 sm:h-12 pl-10 pr-10 rounded-md border border-input bg-background text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 appearance-none"
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                    >
-                      <option value="">Localização</option>
-                      {LOCATIONS.map((loc) => (
-                        <option key={loc} value={loc}>{loc}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-3 h-5 w-5 text-gray-400 pointer-events-none" />
-                  </div>
-                  <div className="relative">
-                    <HomeIcon className="absolute left-3 top-3 h-5 w-5 text-gray-400 pointer-events-none" />
-                    <select 
-                      className="w-full h-11 sm:h-12 pl-10 pr-10 rounded-md border border-input bg-background text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 appearance-none"
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                    >
-                      <option value="">Categoria</option>
-                      {CATEGORIES.map((cat) => (
-                        <option key={cat} value={cat}>{cat}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-3 h-5 w-5 text-gray-400 pointer-events-none" />
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                   <div className="relative">
-                    <DollarSign className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
-                    <Input 
-                      type="number"
-                      placeholder="Preço Máx (MZN)" 
-                      className="pl-10 h-11 sm:h-12 text-sm sm:text-base"
-                      value={maxPrice}
-                      onChange={(e) => setMaxPrice(e.target.value)}
-                    />
-                  </div>
-                  <div className="relative">
-                    <Bed className="absolute left-3 top-3 h-5 w-5 text-gray-400 pointer-events-none" />
-                    <select 
-                      className="w-full h-11 sm:h-12 pl-10 pr-10 rounded-md border border-input bg-background text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 appearance-none"
+                    <Bed className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                    <select
+                      aria-label="Quartos"
+                      className="w-full h-11 pl-10 pr-9 rounded-xl border border-gray-200 bg-white text-sm text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-purple/40 appearance-none"
                       value={bedrooms}
                       onChange={(e) => setBedrooms(e.target.value)}
                     >
-                      <option value="">Quartos</option>
-                      <option value="1">1+</option>
-                      <option value="2">2+</option>
-                      <option value="3">3+</option>
-                      <option value="4">4+</option>
-                      <option value="5">5+</option>
+                      <option value="">Quartos (Qualquer)</option>
+                      <option value="1">1+ quartos</option>
+                      <option value="2">2+ quartos</option>
+                      <option value="3">3+ quartos</option>
+                      <option value="4">4+ quartos</option>
+                      <option value="5">5+ quartos</option>
                     </select>
-                    <ChevronDown className="absolute right-3 top-3 h-5 w-5 text-gray-400 pointer-events-none" />
+                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
                   </div>
+
                   <div className="relative">
-                    <Maximize className="absolute left-3 top-3 h-5 w-5 text-gray-400" />
-                    <Input 
+                    <Maximize className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                    <Input
                       type="number"
-                      placeholder="Área Mín (m²)" 
-                      className="pl-10 h-11 sm:h-12 text-sm sm:text-base"
+                      placeholder="Área Mín (m²)"
+                      className="pl-10 h-11 rounded-xl border-gray-200 text-sm text-brand-navy placeholder:text-slate-400"
                       value={minArea}
                       onChange={(e) => setMinArea(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                     />
                   </div>
-                  <Button 
-                    className="h-11 sm:h-12 bg-brand-green hover:bg-brand-green-hover text-base sm:text-lg font-medium w-full"
-                    onClick={handleSearch}
-                  >
-                    Pesquisar
-                  </Button>
                 </div>
-                
-                <div className="mt-3.5 text-center">
-                  <Link to="/map" className="inline-flex items-center gap-2 text-sm sm:text-base text-brand-purple hover:text-brand-purple-hover font-bold transition-colors">
-                    <MapPin className="h-4 w-4" />
-                    Abrir Pesquisa no Mapa Interativo
-                  </Link>
-                </div>
-              </div>
-            )}
-          </motion.div>
-
-          {/* Scroll Down Indicator */}
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.5, duration: 1 }}
-            className="hidden md:flex absolute bottom-2 left-1/2 -translate-x-1/2 flex-col items-center gap-1 text-white/50"
-          >
-            <motion.div
-              animate={{ y: [0, 6, 0] }}
-              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-            >
-              <ChevronDown size={18} />
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Premium Agencies Carousel */}
-      <motion.section 
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 1 }}
-        className="py-12 bg-gray-50 relative overflow-hidden flex flex-col items-center"
-      >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 relative z-10 text-center">
-          <motion.div
-            initial={{ y: 20, opacity: 0 }}
-            whileInView={{ y: 0, opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7 }}
-            className="flex flex-col items-center"
-          >
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-purple/10 text-brand-purple text-[10px] font-bold uppercase tracking-widest mb-3 border border-brand-purple/20">
-              <Sparkles className="h-4 w-4" />
-              <span>Rede de Elite MeuPlace</span>
+              )}
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-2 tracking-tight">
-              Imobiliárias Premium
-            </h2>
-            <p className="text-gray-600 text-sm max-w-2xl mx-auto">
-              As agências mais conceituadas e confiáveis do mercado imobiliário em Moçambique.
-            </p>
           </motion.div>
-        </div>
-        
-        <div className="relative w-full flex overflow-x-hidden group z-10">
-          <div className="flex w-max animate-marquee group-hover:[animation-play-state:paused] items-center py-4">
-            {/* DUPLICATED Content for seamless scroll */}
-            {[...Array(2)].map((_, loopIdx) => (
-              <div key={`loop-${loopIdx}`} className="flex items-center">
-                {premiumAgencies.length > 0 && premiumAgencies.map((agency) => (
-                  <div 
-                    key={`agency-loop-${loopIdx}-${agency.id}`} 
-                    className="flex flex-col items-center gap-2 mx-4 sm:mx-6 cursor-pointer group/logo transition-transform duration-300 hover:-translate-y-1"
-                  >
-                    <div className="flex items-center justify-center min-w-[200px] sm:min-w-[240px] h-24 sm:h-28 transition-all duration-300">
-                      {agency.websiteUrl ? (
-                        <a href={agency.websiteUrl} target="_blank" rel="noopener noreferrer" className="w-full h-full flex items-center justify-center">
-                          {agency.logoUrl ? (
-                            <img 
-                              src={agency.logoUrl} 
-                              alt={agency.name} 
-                              className="max-h-[80%] max-w-[80%] object-contain filter group-hover/logo:scale-105 transition-all duration-500" 
-                            />
-                          ) : (
-                            <div className="flex items-center gap-3">
-                              <Building2 className="h-8 w-8 text-gray-400 group-hover/logo:text-brand-purple transition-colors" />
-                              <span className="text-xl font-bold text-gray-800 whitespace-nowrap group-hover/logo:text-brand-purple transition-colors">{agency.name}</span>
-                            </div>
-                          )}
-                        </a>
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          {agency.logoUrl ? (
-                            <img 
-                              src={agency.logoUrl} 
-                              alt={agency.name} 
-                              className="max-h-[80%] max-w-[80%] object-contain filter group-hover/logo:scale-105 transition-all duration-500" 
-                            />
-                          ) : (
-                            <div className="flex items-center gap-3">
-                              <Building2 className="h-8 w-8 text-gray-400 group-hover/logo:text-brand-purple transition-colors" />
-                              <span className="text-xl font-bold text-gray-800 whitespace-nowrap group-hover/logo:text-brand-purple transition-colors">{agency.name}</span>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    
-                    {/* Floating Agency Info */}
-                    <div className="flex flex-col items-center gap-1 min-h-[20px] mt-1">
 
-                      <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest group-hover/logo:text-brand-purple transition-colors">
-                        {agency.name}
-                      </span>
-                      {(agency.facebookUrl || agency.instagramUrl) && (
-                        <div className="flex gap-2 opacity-0 translate-y-1 group-hover/logo:opacity-100 group-hover/logo:translate-y-0 transition-all duration-300">
-                          {agency.facebookUrl && (
-                            <a href={agency.facebookUrl} target="_blank" rel="noopener noreferrer" className="p-1 rounded-full bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors">
-                              <Facebook className="h-3 w-3" />
-                            </a>
-                          )}
-                          {agency.instagramUrl && (
-                            <a href={agency.instagramUrl} target="_blank" rel="noopener noreferrer" className="p-1 rounded-full bg-pink-50 text-pink-600 hover:bg-pink-100 transition-colors">
-                              <Instagram className="h-3 w-3" />
-                            </a>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ))}
-            
+          {/* Link directo para Pesquisa no Mapa */}
+          <div className="mt-4 flex items-center justify-between flex-wrap gap-3">
+            <Link
+              to="/map"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-brand-navy hover:text-brand-purple transition-colors"
+            >
+              <span className="w-6 h-6 rounded-full bg-brand-green flex items-center justify-center text-brand-navy">
+                <MapPin className="h-3.5 w-3.5" />
+              </span>
+              <span>Abrir Pesquisa no Mapa Interativo</span>
+              <ArrowRight className="h-3.5 w-3.5 text-brand-purple" />
+            </Link>
           </div>
         </div>
-      </motion.section>
+      </section>
 
-      {/* Featured Section */}
-      <section className="py-16 bg-gray-50 relative overflow-hidden">
-        {/* Decorative background elements */}
-        <div className="absolute top-0 right-0 w-1/3 h-1/3 bg-brand-green/5 blur-3xl rounded-full -translate-y-1/2 translate-x-1/2"></div>
-        <div className="absolute bottom-0 left-0 w-1/3 h-1/3 bg-brand-purple/5 blur-3xl rounded-full translate-y-1/2 -translate-x-1/2"></div>
-        
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <motion.div 
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="flex flex-col md:flex-row justify-between items-center md:items-end mb-10 gap-6"
-          >
-            <div className="text-center md:text-left">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-[#cb6ce6]/15 to-[#c1ff72]/25 text-purple-950 text-[10px] font-black uppercase tracking-widest mb-3 border border-[#cb6ce6]/30">
-                <Sparkles className="h-3 w-3 text-brand-purple" />
-                <span>Oportunidades Únicas • Destaques</span>
-              </div>
-              <h2 className="text-2xl font-extrabold text-gray-900 tracking-tight">Destaques da Semana</h2>
-              <p className="mt-2 text-base text-gray-600 max-w-xl">Imóveis selecionados pela nossa equipa pela sua excelente relação qualidade-preço.</p>
+      {/* C. CATEGORIAS DE PESQUISA */}
+      <section className="py-14 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-brand-navy tracking-tight">
+                Explorar por Categoria
+              </h2>
+              <p className="mt-1.5 text-sm sm:text-base text-slate-600">
+                Tudo o que precisa para encontrar o espaço ideal em Moçambique.
+              </p>
             </div>
-            <Link to="/properties" className="group flex items-center gap-2 text-brand-green font-bold hover:text-brand-green-hover transition-all text-sm">
-              <span>Explorar todos os imóveis</span>
-              <div className="p-1.5 bg-brand-green/10 rounded-full group-hover:bg-brand-green group-hover:text-white transition-all">
-                <ArrowRight className="h-3.5 w-3.5" />
-              </div>
+            <Link
+              to="/properties"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-purple hover:text-brand-purple-hover transition-colors whitespace-nowrap"
+            >
+              <span>Ver todas as categorias</span>
+              <ArrowRight className="h-4 w-4" />
             </Link>
-          </motion.div>
+          </div>
 
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={{
-              hidden: { opacity: 0 },
-              visible: {
-                opacity: 1,
-                transition: {
-                  staggerChildren: 0.15
-                }
-              }
-            }}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"
-          >
-            {featuredProperties.map((property) => (
-              <motion.div
-                key={property.id}
-                variants={{
-                  hidden: { opacity: 0, y: 30, scale: 0.95 },
-                  visible: { opacity: 1, y: 0, scale: 1 }
-                }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
-                className="hover:translate-y-[-8px] transition-transform duration-300"
-              >
-                <PropertyCard property={property} isHighlighted={true} />
-              </motion.div>
-            ))}
-          </motion.div>
-           
-           <div className="mt-12 text-center sm:hidden">
-            <Link to="/properties">
-                <Button variant="outline" size="sm" className="w-full border-brand-green text-brand-green font-bold hover:bg-brand-green/10">
-                    Ver todos os imóveis
-                </Button>
-            </Link>
-           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {CATEGORIES.map((cat, idx) => {
+              const isLilac = idx % 2 === 0;
+              const meta = CATEGORY_META[cat] || { icon: HomeIcon, subtitle: 'Explorar imóveis' };
+              const Icon = meta.icon;
+
+              return (
+                <Link
+                  key={cat}
+                  to={`/category/${cat.toLowerCase()}`}
+                  className={`group rounded-2xl p-5 border transition-all duration-200 flex items-center justify-between gap-4 hover:-translate-y-0.5 hover:shadow-md ${
+                    isLilac
+                      ? 'bg-brand-purple-light/60 hover:bg-brand-purple-light border-brand-purple/20'
+                      : 'bg-brand-green-light/70 hover:bg-brand-green-light border-brand-green/50'
+                  }`}
+                >
+                  <div className="flex items-center gap-4 min-w-0">
+                    <div
+                      className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
+                        isLilac
+                          ? 'bg-brand-purple text-white shadow-xs'
+                          : 'bg-brand-green text-brand-navy shadow-xs'
+                      }`}
+                    >
+                      <Icon className="h-6 w-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-brand-navy truncate group-hover:text-brand-purple transition-colors">
+                        {cat}
+                      </h3>
+                      <p className="text-xs text-slate-600 truncate mt-0.5">
+                        {meta.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight
+                    className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1 ${
+                      isLilac ? 'text-brand-purple' : 'text-emerald-800'
+                    }`}
+                  />
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* Resorts & Hotels Section */}
-      <section className="py-16 bg-white relative overflow-hidden">
-        {/* Background Pattern */}
-        <div className="absolute inset-0 opacity-[0.02] pointer-events-none" style={{ backgroundImage: 'radial-gradient(#c1ff72 1px, transparent 1px)', backgroundSize: '40px 40px' }}></div>
-        
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="flex flex-col md:flex-row justify-between items-center md:items-end mb-10 gap-6"
-          >
-            <div className="text-center md:text-left">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-purple/10 text-brand-purple text-[10px] font-bold uppercase tracking-widest mb-3 border border-brand-purple/20">
-                <Hotel className="h-3 w-3" />
-                <span>Estadias de Luxo</span>
-              </div>
-              <h2 className="text-2xl font-extrabold text-gray-900 tracking-tight">Resorts & Hotéis</h2>
-              <p className="mt-2 text-base text-gray-600 max-w-xl">As melhores estadias para as suas férias ou viagens de negócios.</p>
+      {/* D. IMÓVEIS EM DESTAQUE (GRELHA DE 4 CARTÕES) */}
+      <section className="py-14 bg-slate-50/60 border-y border-gray-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-8 gap-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-purple mb-1.5">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Oportunidades Únicas • Destaques</span>
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-brand-navy tracking-tight">
+                Destaques da Semana
+              </h2>
+              <p className="mt-1.5 text-sm sm:text-base text-slate-600 max-w-2xl">
+                Imóveis selecionados pela nossa equipa pela sua excelente relação qualidade-preço.
+              </p>
             </div>
-            <Link to="/properties?category=Resort" className="group flex items-center gap-2 text-brand-purple font-bold hover:text-brand-purple-hover transition-all text-sm">
-              <span>Ver todos os destinos</span>
-              <div className="p-1.5 bg-brand-purple/10 rounded-full group-hover:bg-brand-purple group-hover:text-white transition-all">
-                <ArrowRight className="h-3.5 w-3.5" />
-              </div>
+            <Link
+              to="/properties"
+              className="group inline-flex items-center gap-2 text-brand-purple font-bold hover:text-brand-purple-hover transition-colors text-sm whitespace-nowrap"
+            >
+              <span>Explorar todos os imóveis</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
-          </motion.div>
+          </div>
 
-          <div className="relative w-full flex overflow-x-hidden group z-10">
-            <div className="flex w-max animate-marquee group-hover:[animation-play-state:paused] items-stretch py-4">
-              {[...Array(2)].map((_, loopIdx) => (
-                <div key={`loop-${loopIdx}`} className="flex items-stretch mx-3">
-                  {resorts.map((resort, idx) => (
-                    <motion.div
-                      key={`resort-${loopIdx}-${resort.id}`}
-                      initial={{ opacity: 0, scale: 0.95 }}
-                      whileInView={{ opacity: 1, scale: 1 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: idx * 0.1 }}
-                      className="mx-3 w-[280px] sm:w-[320px] flex-shrink-0"
-                    >
-                      <Link to={`/resort/${resort.id}`} className="group flex-col bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden border border-gray-100 h-full flex">
-                        <div className="relative h-48 overflow-hidden flex-shrink-0">
-                          <img src={resort.image} alt={resort.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                          
-                          <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-md px-2 py-1 rounded-full flex items-center gap-1 shadow-lg border border-white/20">
-                            <Star className="h-3 w-3 text-amber-500 fill-current" />
-                            <span className="text-xs font-bold text-gray-900">{resort.rating}</span>
-                          </div>
-                          
-                          <div className="absolute bottom-3 left-3 right-3 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">
-                            <Button className="w-full bg-white text-brand-purple hover:bg-brand-purple hover:text-white font-bold rounded-lg shadow-lg text-sm h-9">
-                              Ver Detalhes
-                            </Button>
-                          </div>
-                        </div>
-                        
-                        <div className="p-4 flex flex-col flex-grow">
-                          <div className="flex items-center gap-1.5 text-brand-purple text-[9px] font-bold uppercase tracking-widest mb-1.5">
-                            <Crown className="h-2.5 w-2.5" />
-                            <span>Premium Choice</span>
-                          </div>
-                          <h3 className="text-lg font-extrabold text-gray-900 mb-1.5 group-hover:text-brand-purple transition-colors leading-tight line-clamp-1">{resort.name}</h3>
-                          <div className="flex items-center text-gray-500 text-xs mb-3">
-                            <MapPin className="h-3 w-3 mr-1 text-brand-green flex-shrink-0" />
-                            <span className="truncate font-medium">{resort.location}</span>
-                          </div>
-                          <div className="flex items-center justify-between pt-3 border-t border-gray-50 mt-auto">
-                            <div>
-                              <p className="text-[9px] text-gray-400 uppercase font-bold tracking-wider mb-0.5">Preço por noite</p>
-                              <p className="text-base text-brand-purple font-black">
-                                {resort.price}
-                              </p>
-                            </div>
-                            <div className="h-8 w-8 rounded-full bg-brand-green/10 flex items-center justify-center group-hover:bg-brand-green group-hover:text-white transition-all">
-                              <ArrowRight className="h-4 w-4" />
-                            </div>
-                          </div>
-                        </div>
-                      </Link>
-                    </motion.div>
-                  ))}
-                </div>
+          {loadingFeatured ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[...Array(4)].map((_, idx) => (
+                <PropertyCardSkeleton key={idx} />
+              ))}
+            </div>
+          ) : featuredProperties.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {featuredProperties.map((property) => (
+                <PropertyCard key={property.id} property={property} isHighlighted={true} />
+              ))}
+            </div>
+          ) : (
+            <div className="bg-white rounded-2xl border border-gray-200 p-10 text-center">
+              <p className="text-slate-600 text-sm mb-4">
+                De momento não existem imóveis em destaque publicados.
+              </p>
+              <Link to="/properties">
+                <Button className="bg-brand-purple hover:bg-brand-purple-hover text-white rounded-xl font-semibold">
+                  Ver todos os imóveis disponíveis
+                </Button>
+              </Link>
+            </div>
+          )}
+
+          <div className="mt-8 text-center sm:hidden">
+            <Link to="/properties">
+              <Button variant="outline" className="w-full border-brand-purple/40 text-brand-purple font-bold hover:bg-brand-purple-light/50 rounded-xl">
+                Ver todos os imóveis
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* E. LOCALIZAÇÕES DISPONÍVEIS */}
+      <section className="py-14 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-brand-green-light/70 border border-brand-green/50 rounded-3xl p-6 sm:p-8 lg:p-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-brand-navy tracking-tight">
+                  Localizações em Moçambique
+                </h2>
+                <p className="mt-1.5 text-sm sm:text-base text-slate-600">
+                  Encontre imóveis em todas as províncias de Moçambique.
+                </p>
+              </div>
+              <Link
+                to="/map"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-purple hover:text-brand-purple-hover transition-colors whitespace-nowrap"
+              >
+                <span>Explorar todas as localizações</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
+              {LOCATIONS.map((loc) => (
+                <Link
+                  key={loc}
+                  to={`/properties?location=${encodeURIComponent(loc)}`}
+                  className="group bg-white rounded-xl p-4 border border-emerald-900/10 hover:border-brand-purple/40 shadow-2xs hover:shadow-md transition-all flex items-start gap-3"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-brand-purple-light text-brand-purple flex items-center justify-center shrink-0 group-hover:bg-brand-purple group-hover:text-white transition-colors">
+                    <MapPin className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm font-bold text-brand-navy truncate group-hover:text-brand-purple transition-colors">
+                      {loc}
+                    </h3>
+                    <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
+                      {LOCATION_DESCRIPTIONS[loc] || 'Explorar imóveis disponíveis'}
+                    </p>
+                  </div>
+                </Link>
               ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Featured Agents Section */}
-      <section className="py-16 bg-gray-50 relative overflow-hidden">
-        {/* Decorative Shapes */}
-        <div className="absolute top-1/2 left-0 -translate-y-1/2 w-64 h-64 bg-brand-purple/5 rounded-full blur-3xl"></div>
-        <div className="absolute top-1/2 right-0 -translate-y-1/2 w-64 h-64 bg-brand-green/5 rounded-full blur-3xl"></div>
-        
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-12"
-          >
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-purple/10 text-brand-purple text-[10px] font-bold uppercase tracking-widest mb-3 border border-brand-purple/20">
-              <Users className="h-3 w-3" />
-              <span>Equipa de Sucesso</span>
-            </div>
-            <h2 className="text-2xl font-extrabold text-gray-900 tracking-tight">{settings.featuredAgentsTitle}</h2>
-            <p className="mt-2 text-base text-gray-600 max-w-2xl mx-auto">{settings.featuredAgentsSubtitle}</p>
-          </motion.div>
+      {/* F1. IMOBILIÁRIAS PREMIUM */}
+      <section className="py-12 bg-white border-t border-gray-100 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 text-center">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-purple mb-1.5">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Rede de Elite MeuPlace</span>
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-brand-navy tracking-tight">
+            Imobiliárias Premium
+          </h2>
+          <p className="mt-1.5 text-slate-600 text-sm max-w-2xl mx-auto">
+            As agências mais conceituadas e confiáveis do mercado imobiliário em Moçambique.
+          </p>
+        </div>
 
-          <div className="flex overflow-x-auto pb-12 -mx-4 px-4 sm:mx-0 sm:px-0 gap-6 sm:gap-8 snap-x snap-mandatory [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-            {featuredAgents.length > 0 ? (
-              featuredAgents.map((agent, idx) => (
-                <motion.div
-                  key={idx}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.1 }}
-                  className="group min-w-[280px] sm:min-w-[320px] snap-center flex-shrink-0"
-                >
-                  <Link to={`/agent/${encodeURIComponent(agent.name)}`} className="block h-full">
-                    <div className="bg-white rounded-[2.5rem] p-8 border border-gray-100 shadow-sm hover:shadow-2xl hover:border-brand-purple/20 transition-all duration-500 text-center h-full flex flex-col relative overflow-hidden">
-                      {/* Card background decoration */}
-                      <div className="absolute top-0 right-0 w-24 h-24 bg-brand-purple/5 rounded-bl-[5rem] -mr-8 -mt-8 transition-all group-hover:scale-150 duration-700"></div>
-                      
-                      <div className="relative mx-auto mb-6">
-                        <div className="h-32 w-32 rounded-full overflow-hidden border-4 border-white shadow-xl group-hover:border-brand-purple/30 transition-all duration-500 mx-auto relative z-10">
-                          <img src={agent.avatar} alt={agent.name} className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                        </div>
-                        {agent.rating >= 4.9 && (
-                          <div className="absolute -bottom-2 -right-2 bg-gradient-to-br from-amber-400 to-amber-600 text-white p-2.5 rounded-full shadow-xl z-20 border-2 border-white">
-                            <Award className="h-5 w-5" />
+        {premiumAgencies.length > 0 ? (
+          <div className="relative w-full flex overflow-x-hidden group">
+            <div className="flex w-max animate-marquee group-hover:[animation-play-state:paused] items-center py-4">
+              {[...Array(2)].map((_, loopIdx) => (
+                <div key={`loop-${loopIdx}`} className="flex items-center">
+                  {premiumAgencies.map((agency) => (
+                    <div
+                      key={`agency-loop-${loopIdx}-${agency.id}`}
+                      className="flex flex-col items-center gap-2 mx-4 sm:mx-6 cursor-pointer group/logo transition-transform duration-300 hover:-translate-y-1"
+                    >
+                      <div className="flex items-center justify-center min-w-[190px] sm:min-w-[230px] h-24 px-4 rounded-2xl bg-slate-50/70 border border-gray-100 group-hover/logo:border-brand-purple/30 group-hover/logo:bg-white transition-all">
+                        {agency.websiteUrl ? (
+                          <a href={agency.websiteUrl} target="_blank" rel="noopener noreferrer" className="w-full h-full flex items-center justify-center">
+                            {agency.logoUrl ? (
+                              <img
+                                src={agency.logoUrl}
+                                alt={agency.name}
+                                className="max-h-[75%] max-w-[80%] object-contain group-hover/logo:scale-105 transition-transform duration-300"
+                              />
+                            ) : (
+                              <div className="flex items-center gap-2.5">
+                                <Building2 className="h-7 w-7 text-slate-400 group-hover/logo:text-brand-purple transition-colors" />
+                                <span className="text-lg font-bold text-brand-navy whitespace-nowrap group-hover/logo:text-brand-purple transition-colors">{agency.name}</span>
+                              </div>
+                            )}
+                          </a>
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            {agency.logoUrl ? (
+                              <img
+                                src={agency.logoUrl}
+                                alt={agency.name}
+                                className="max-h-[75%] max-w-[80%] object-contain group-hover/logo:scale-105 transition-transform duration-300"
+                              />
+                            ) : (
+                              <div className="flex items-center gap-2.5">
+                                <Building2 className="h-7 w-7 text-slate-400 group-hover/logo:text-brand-purple transition-colors" />
+                                <span className="text-lg font-bold text-brand-navy whitespace-nowrap group-hover/logo:text-brand-purple transition-colors">{agency.name}</span>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
-                      
-                      <div className="relative z-10">
-                        <h3 className="text-xl font-black text-gray-900 group-hover:text-brand-purple transition-colors mb-1">{agent.name}</h3>
-                        <p className="text-sm text-brand-purple font-bold uppercase tracking-widest mb-4">{agent.agency}</p>
-                        
-                        <div className="flex items-center justify-center gap-2 mb-6">
-                          <div className="flex items-center gap-1 bg-amber-50 px-3 py-1 rounded-full border border-amber-100">
-                            <Star className="h-4 w-4 text-amber-500 fill-current" />
-                            <span className="font-black text-gray-900 text-sm">{agent.rating.toFixed(1)}</span>
+
+                      <div className="flex flex-col items-center gap-1 min-h-[20px]">
+                        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider group-hover/logo:text-brand-purple transition-colors">
+                          {agency.name}
+                        </span>
+                        {(agency.facebookUrl || agency.instagramUrl) && (
+                          <div className="flex gap-2 opacity-0 translate-y-1 group-hover/logo:opacity-100 group-hover/logo:translate-y-0 transition-all duration-300">
+                            {agency.facebookUrl && (
+                              <a href={agency.facebookUrl} target="_blank" rel="noopener noreferrer" className="p-1 rounded-full bg-brand-purple-light text-brand-purple hover:bg-brand-purple hover:text-white transition-colors">
+                                <Facebook className="h-3 w-3" />
+                              </a>
+                            )}
+                            {agency.instagramUrl && (
+                              <a href={agency.instagramUrl} target="_blank" rel="noopener noreferrer" className="p-1 rounded-full bg-brand-green-light text-emerald-800 hover:bg-brand-green transition-colors">
+                                <Instagram className="h-3 w-3" />
+                              </a>
+                            )}
                           </div>
-                          <span className="text-gray-400 text-xs font-medium">({agent.reviews} avaliações)</span>
-                        </div>
-                        
-                        <div className="grid grid-cols-2 gap-4 pt-6 border-t border-gray-50">
-                          <div className="text-center">
-                            <p className="font-black text-gray-900 text-lg leading-none mb-1">{agent.propertiesSold}</p>
-                            <p className="text-[10px] uppercase font-bold tracking-widest text-gray-400">Imóveis</p>
-                          </div>
-                          <div className="text-center border-l border-gray-50">
-                            <p className="font-black text-brand-green text-lg leading-none mb-1">Top</p>
-                            <p className="text-[10px] uppercase font-bold tracking-widest text-gray-400">Performance</p>
-                          </div>
-                        </div>
-                      </div>
-                      
-                      <div className="mt-8 pt-4">
-                        <Button className="w-full bg-gray-900 text-white group-hover:bg-brand-purple transition-colors rounded-xl font-bold py-6">
-                          Ver Perfil Completo
-                        </Button>
+                        )}
                       </div>
                     </div>
-                  </Link>
-                </motion.div>
-              ))
-            ) : (
-              <div className="w-full text-center py-12 text-gray-500">
-                Nenhum agente em destaque no momento.
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Map Section */}
-      <section className="py-12 bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-8"
-          >
-            <h2 className="text-xl font-bold text-gray-900">Explore no Mapa</h2>
-            <p className="mt-2 text-sm text-gray-600">Encontre imóveis em todas as províncias de Moçambique.</p>
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-          >
-            <PropertyMap />
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Categories Section */}
-      <section className="py-12 bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.h2 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-xl font-bold text-gray-900 mb-6 text-center"
-          >
-            Explorar por Categoria
-          </motion.h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-            {CATEGORIES.map((cat, idx) => (
-              <motion.div
-                key={cat}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: idx * 0.05 }}
-              >
-                <Link to={`/category/${cat.toLowerCase()}`} className="group cursor-pointer block h-full">
-                  <div className="bg-gray-50 rounded-xl p-6 text-center hover:bg-brand-green/10 transition-colors border border-gray-100 hover:border-brand-green h-full">
-                    <HomeIcon className="h-8 w-8 mx-auto text-brand-purple mb-3 group-hover:scale-110 transition-transform" />
-                    <h3 className="font-medium text-gray-900">{cat}</h3>
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-      
-      {/* Pre-Launch Special Promotion Section for Agents */}
-      <section className="py-20 bg-gradient-to-b from-[#4a0f5d] via-[#5c1374] to-[#3f0c50] text-white relative overflow-hidden border-y border-brand-purple-hover/40">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(193,255,114,0.18),rgba(203,108,230,0.15))] pointer-events-none" />
-        
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="text-center max-w-3xl mx-auto mb-14">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-green text-gray-950 font-black text-xs uppercase tracking-wider mb-4 shadow-sm">
-              <Flame className="w-4 h-4 fill-current" />
-              <span>Promoção de Pré-Lançamento</span>
+                  ))}
+                </div>
+              ))}
             </div>
-            
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-4">
-              É Agente Imobiliário? Anuncie Seus Imóveis por Apenas{' '}
-              <span className="text-brand-green underline decoration-brand-green/50 decoration-4">
-                500 MT / mês
+          </div>
+        ) : (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center py-8 text-slate-500 text-sm bg-slate-50 rounded-2xl border border-gray-100">
+              Nenhuma imobiliária parceira em destaque no momento.
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* F2. RESORTS & HOTÉIS */}
+      <section className="py-14 bg-brand-purple-light/30 border-y border-brand-purple/10 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-8 gap-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-purple mb-1.5">
+                <Hotel className="h-3.5 w-3.5" />
+                <span>Estadias de Luxo</span>
               </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-brand-navy tracking-tight">
+                Resorts & Hotéis
+              </h2>
+              <p className="mt-1.5 text-sm sm:text-base text-slate-600 max-w-xl">
+                As melhores estadias para as suas férias ou viagens de negócios.
+              </p>
+            </div>
+            <Link
+              to="/properties?category=Resort"
+              className="group inline-flex items-center gap-1.5 text-brand-purple font-bold hover:text-brand-purple-hover transition-colors text-sm whitespace-nowrap"
+            >
+              <span>Ver todos os destinos</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
+          </div>
+
+          {resorts.length > 0 ? (
+            <div className="relative w-full flex overflow-x-hidden group">
+              <div className="flex w-max animate-marquee group-hover:[animation-play-state:paused] items-stretch py-2">
+                {[...Array(2)].map((_, loopIdx) => (
+                  <div key={`loop-${loopIdx}`} className="flex items-stretch">
+                    {resorts.map((resort) => (
+                      <div
+                        key={`resort-${loopIdx}-${resort.id}`}
+                        className="mx-3 w-[280px] sm:w-[310px] flex-shrink-0"
+                      >
+                        <Link
+                          to={`/resort/${resort.id}`}
+                          className="group/card flex flex-col bg-white rounded-2xl shadow-xs hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-200/80 hover:border-brand-purple/40 h-full"
+                        >
+                          <div className="relative h-48 overflow-hidden flex-shrink-0">
+                            <img
+                              src={resort.image}
+                              alt={resort.name}
+                              className="w-full h-full object-cover group-hover/card:scale-105 transition-transform duration-500"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+
+                            <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                              <Star className="h-3.5 w-3.5 text-brand-purple fill-brand-purple" />
+                              <span className="text-xs font-bold text-brand-navy">{resort.rating}</span>
+                            </div>
+                          </div>
+
+                          <div className="p-4 flex flex-col flex-grow">
+                            <div className="flex items-center gap-1.5 text-brand-purple text-[10px] font-bold uppercase tracking-wider mb-1">
+                              <Crown className="h-3 w-3" />
+                              <span>Premium Choice</span>
+                            </div>
+                            <h3 className="text-base font-bold text-brand-navy mb-1 group-hover/card:text-brand-purple transition-colors leading-snug line-clamp-1">
+                              {resort.name}
+                            </h3>
+                            <div className="flex items-center text-slate-500 text-xs mb-3">
+                              <MapPin className="h-3.5 w-3.5 mr-1 text-emerald-700 flex-shrink-0" />
+                              <span className="truncate font-medium">{resort.location}</span>
+                            </div>
+                            <div className="flex items-center justify-between pt-3 border-t border-gray-100 mt-auto">
+                              <div>
+                                <p className="text-[10px] text-slate-400 uppercase font-semibold tracking-wider mb-0.5">
+                                  Preço por noite
+                                </p>
+                                <p className="text-base text-purple-800 font-extrabold">
+                                  {resort.price}
+                                </p>
+                              </div>
+                              <div className="h-8 w-8 rounded-full bg-brand-green-light text-emerald-800 flex items-center justify-center group-hover/card:bg-brand-green group-hover/card:text-brand-navy transition-colors">
+                                <ArrowRight className="h-4 w-4" />
+                              </div>
+                            </div>
+                          </div>
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="text-center py-8 text-slate-500 text-sm bg-white rounded-2xl border border-gray-100">
+              Nenhum resort ou hotel cadastrado no momento.
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* F3. AGENTES EM DESTAQUE */}
+      <section className="py-14 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-purple mb-1.5">
+              <Users className="h-3.5 w-3.5" />
+              <span>Equipa de Sucesso</span>
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-brand-navy tracking-tight">
+              {settings.featuredAgentsTitle}
             </h2>
-            
-            <p className="text-purple-100 text-base sm:text-lg">
-              Faça parte da fase de estreia da maior plataforma imobiliária de Moçambique. Posicione sua carteira de imóveis com valor promocional reduzido de 1.500 MT para apenas 500 MT por mês.
+            <p className="mt-1.5 text-sm sm:text-base text-slate-600 max-w-2xl mx-auto">
+              {settings.featuredAgentsSubtitle}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-            <div className="bg-gradient-to-br from-[#6b1684] via-[#7d1fa0] to-[#59116e] border border-brand-purple/40 rounded-2xl p-6 shadow-xl hover:border-brand-green/50 transition-all">
-              <div className="w-12 h-12 rounded-xl bg-brand-green text-gray-950 flex items-center justify-center font-bold text-lg mb-4 shadow-sm">
-                500 MT
+          {featuredAgents.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {featuredAgents.map((agent, idx) => (
+                <Link
+                  key={agent.id || idx}
+                  to={`/agent/${encodeURIComponent(agent.name)}`}
+                  className="group block h-full"
+                >
+                  <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-xs hover:shadow-lg hover:border-brand-purple/40 transition-all duration-300 text-center h-full flex flex-col">
+                    <div className="relative mx-auto mb-4">
+                      <div className="h-24 w-24 rounded-full overflow-hidden border-2 border-brand-purple/20 shadow-sm group-hover:border-brand-purple transition-colors mx-auto">
+                        <img
+                          src={agent.avatar}
+                          alt={agent.name}
+                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      </div>
+                      {agent.rating >= 4.9 && (
+                        <div className="absolute -bottom-1 -right-1 bg-brand-green text-brand-navy p-1.5 rounded-full shadow-sm border-2 border-white">
+                          <Award className="h-4 w-4" />
+                        </div>
+                      )}
+                    </div>
+
+                    <h3 className="text-lg font-bold text-brand-navy group-hover:text-brand-purple transition-colors mb-0.5 truncate">
+                      {agent.name}
+                    </h3>
+                    <p className="text-xs text-purple-700 font-semibold uppercase tracking-wider mb-3 truncate">
+                      {agent.agency}
+                    </p>
+
+                    <div className="flex items-center justify-center gap-2 mb-4">
+                      <div className="flex items-center gap-1 bg-brand-green-light px-2.5 py-1 rounded-full">
+                        <Star className="h-3.5 w-3.5 text-emerald-700 fill-current" />
+                        <span className="font-bold text-brand-navy text-xs">
+                          {typeof agent.rating === 'number' ? agent.rating.toFixed(1) : agent.rating}
+                        </span>
+                      </div>
+                      <span className="text-slate-400 text-xs">({agent.reviews} avaliações)</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 pt-4 border-t border-gray-100 mt-auto">
+                      <div className="text-center">
+                        <p className="font-extrabold text-brand-navy text-base leading-none mb-1">{agent.propertiesSold}</p>
+                        <p className="text-[10px] uppercase font-semibold tracking-wider text-slate-400">Imóveis</p>
+                      </div>
+                      <div className="text-center border-l border-gray-100">
+                        <p className="font-extrabold text-emerald-700 text-base leading-none mb-1">Top</p>
+                        <p className="text-[10px] uppercase font-semibold tracking-wider text-slate-400">Performance</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-5">
+                      <span className="w-full inline-flex items-center justify-center py-2.5 px-4 rounded-xl bg-brand-purple-light/60 text-brand-purple group-hover:bg-brand-purple group-hover:text-white font-bold text-xs transition-colors">
+                        Ver Perfil Completo
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-10 text-slate-500 text-sm bg-slate-50 rounded-2xl border border-gray-100">
+              Nenhum agente em destaque no momento.
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* G. ÁREA PROMOCIONAL & PLANOS PARA ANUNCIANTES */}
+      <section className="py-16 bg-gradient-to-br from-[#f2ffd9] via-white to-[#f5e6fa] border-y border-gray-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-white rounded-3xl border border-gray-200/80 shadow-sm p-6 sm:p-10 lg:p-12">
+            <div className="text-center max-w-3xl mx-auto mb-10">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-green text-brand-navy font-extrabold text-xs uppercase tracking-wider mb-4">
+                <Flame className="w-4 h-4 fill-current" />
+                <span>Promoção de Pré-Lançamento</span>
               </div>
-              <h3 className="text-lg font-bold text-white mb-2">Preço Promocional Especial</h3>
-              <p className="text-sm text-purple-100 leading-relaxed">
-                Desconto de mais de 65% em relação à tarifa regular. Condição garantida para todos os agentes que se cadastrarem durante o período de pré-lançamento.
+
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-brand-navy mb-3 text-balance">
+                É Agente Imobiliário? Anuncie Seus Imóveis por Apenas{' '}
+                <span className="text-brand-purple underline decoration-brand-green decoration-4 underline-offset-4">
+                  500 MT / mês
+                </span>
+              </h2>
+
+              <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+                Faça parte da fase de estreia da maior plataforma imobiliária de Moçambique. Posicione sua carteira de imóveis com valor promocional reduzido de 1.500 MT para apenas 500 MT por mês.
               </p>
             </div>
 
-            <div className="bg-gradient-to-br from-[#791b96] via-[#8e25ad] to-[#65157d] border-2 border-brand-green rounded-2xl p-6 relative shadow-2xl shadow-brand-purple/30 hover:scale-[1.02] transition-all">
-              <div className="absolute -top-3 right-4 bg-brand-green text-gray-950 text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full shadow-sm">
-                Destaque
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+              <div className="bg-brand-green-light/55 border border-brand-green/60 rounded-2xl p-6 transition-all hover:shadow-md">
+                <div className="inline-flex px-3.5 py-2 rounded-xl bg-brand-green text-brand-navy font-extrabold text-base mb-4">
+                  500 MT
+                </div>
+                <h3 className="text-base font-bold text-brand-navy mb-2">Preço Promocional Especial</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Desconto de mais de 65% em relação à tarifa regular. Condição garantida para todos os agentes que se cadastrarem durante o período de pré-lançamento.
+                </p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-brand-green text-gray-950 flex items-center justify-center font-bold text-xl mb-4 shadow-sm">
-                <Rocket className="w-6 h-6" />
+
+              <div className="bg-brand-purple-light/55 border-2 border-brand-purple/50 rounded-2xl p-6 relative shadow-sm transition-all hover:shadow-md">
+                <span className="absolute -top-3 right-4 bg-brand-purple text-white text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full">
+                  Destaque
+                </span>
+                <div className="w-11 h-11 rounded-xl bg-brand-purple text-white flex items-center justify-center mb-4">
+                  <Rocket className="w-5 h-5" />
+                </div>
+                <h3 className="text-base font-bold text-brand-navy mb-2">15 Imóveis + 2 Destaques de Capa</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Publique até 15 imóveis ativos e coloque seus 2 melhores empreendimentos em destaque na página inicial e no topo das pesquisas de compra e arrendamento.
+                </p>
               </div>
-              <h3 className="text-lg font-bold text-white mb-2">15 Imóveis + 2 Destaques de Capa</h3>
-              <p className="text-sm text-purple-100 leading-relaxed">
-                Publique até 15 imóveis ativos e coloque seus 2 melhores empreendimentos em destaque na página inicial e no topo das pesquisas de compra e arrendamento.
-              </p>
+
+              <div className="bg-brand-green-light/55 border border-brand-green/60 rounded-2xl p-6 transition-all hover:shadow-md">
+                <div className="w-11 h-11 rounded-xl bg-brand-green text-brand-navy flex items-center justify-center mb-4">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <h3 className="text-base font-bold text-brand-navy mb-2">Contactos Directos no WhatsApp</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Receba potenciais compradores e inquilinos diretamente no seu WhatsApp e telefone sem intermediários, acelerando o fecho de negócios em Moçambique.
+                </p>
+              </div>
             </div>
 
-            <div className="bg-gradient-to-br from-[#6b1684] via-[#7d1fa0] to-[#59116e] border border-brand-purple/40 rounded-2xl p-6 shadow-xl hover:border-brand-green/50 transition-all">
-              <div className="w-12 h-12 rounded-xl bg-brand-green text-gray-950 flex items-center justify-center font-bold text-xl mb-4 shadow-sm">
-                <CheckCircle2 className="w-6 h-6" />
+            <div className="bg-gradient-to-r from-[#f2ffd9] via-white to-[#f5e6fa] border border-brand-purple/25 rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6">
+              <div className="text-center lg:text-left">
+                <div className="text-xs font-extrabold text-purple-800 uppercase tracking-wider mb-1">
+                  Vagas Promocionais Limitadas
+                </div>
+                <div className="text-xl sm:text-2xl font-extrabold text-brand-navy">
+                  Garanta sua vaga como Agente Fundador do MeuPlace
+                </div>
+                <div className="text-xs sm:text-sm text-slate-600 mt-1">
+                  Ativação rápida, sem burocracia e com suporte prioritário da nossa equipa.
+                </div>
               </div>
-              <h3 className="text-lg font-bold text-white mb-2">Contactos Directos no WhatsApp</h3>
-              <p className="text-sm text-purple-100 leading-relaxed">
-                Receba potenciais compradores e inquilinos diretamente no seu WhatsApp e telefone sem intermediários, acelerando o fecho de negócios em Moçambique.
-              </p>
-            </div>
-          </div>
 
-          <div className="bg-gradient-to-r from-[#5a116f] via-[#741c8f] to-[#4c0c5e] border border-brand-green/40 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xl">
-            <div>
-              <div className="text-sm font-bold text-brand-green uppercase tracking-wider mb-1">
-                Vagas Promocionais Limitadas
+              <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto shrink-0">
+                <Link to="/register?role=agent" className="w-full sm:w-auto">
+                  <Button size="lg" className="w-full sm:w-auto bg-brand-purple hover:bg-brand-purple-hover text-white font-bold px-7 rounded-xl shadow-sm">
+                    Garantir Vaga por 500 MT
+                  </Button>
+                </Link>
+                <Link to="/plans" className="w-full sm:w-auto">
+                  <Button variant="outline" size="lg" className="w-full sm:w-auto border-emerald-700/30 bg-brand-green/30 hover:bg-brand-green text-brand-navy font-bold rounded-xl">
+                    Ver Detalhes do Plano
+                  </Button>
+                </Link>
               </div>
-              <div className="text-xl sm:text-2xl font-bold text-white">
-                Garanta sua vaga como Agente Fundador do MeuPlace
-              </div>
-              <div className="text-xs sm:text-sm text-purple-200 mt-1">
-                Ativação rápida, sem burocracia e com suporte prioritário da nossa equipa.
-              </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-              <Link to="/register?role=agent" className="w-full sm:w-auto">
-                <Button size="lg" className="w-full sm:w-auto bg-brand-green hover:bg-brand-green-hover text-gray-950 font-black px-8 shadow-lg shadow-brand-green/20">
-                  Garantir Vaga por 500 MT
-                </Button>
-              </Link>
-              <Link to="/plans" className="w-full sm:w-auto">
-                <Button variant="outline" size="lg" className="w-full sm:w-auto border-white/30 text-white hover:bg-white/10 font-bold">
-                  Ver Detalhes do Plano
-                </Button>
-              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Call to Action */}
-      <section className="py-20 bg-gray-900 text-white relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-r from-brand-green/20 to-brand-purple/20"></div>
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="max-w-4xl mx-auto px-4 text-center relative z-10"
-          >
-              <h2 className="text-2xl sm:text-3xl font-bold mb-6">Quer vender ou arrendar o seu imóvel?</h2>
-              <p className="text-xl text-gray-300 mb-8">
-                  Junte-se a milhares de proprietários e alcance potenciais clientes em todo Moçambique.
+      {/* H. CONFIANÇA E SEGURANÇA */}
+      <section className="py-10 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-brand-purple-light/45 border border-brand-purple/20 rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-brand-green text-brand-navy flex items-center justify-center shrink-0 shadow-xs">
+                <ShieldCheck className="h-6 w-6" />
+              </div>
+              <div>
+                <h2 className="text-lg sm:text-xl font-extrabold text-brand-navy">
+                  Mais confiança para encontrar o teu Place.
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                  Transparência documental, anunciantes verificados e contacto direto.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full lg:w-auto">
+              <div className="bg-white rounded-xl px-3.5 py-2.5 border border-gray-200/80 flex items-center gap-2 text-xs font-semibold text-brand-navy">
+                <BadgeCheck className="h-4 w-4 text-emerald-700 shrink-0" />
+                <span>Perfil verificado</span>
+              </div>
+              <div className="bg-white rounded-xl px-3.5 py-2.5 border border-gray-200/80 flex items-center gap-2 text-xs font-semibold text-brand-navy">
+                <ShieldCheck className="h-4 w-4 text-brand-purple shrink-0" />
+                <span>Imóvel verificado</span>
+              </div>
+              <div className="bg-white rounded-xl px-3.5 py-2.5 border border-gray-200/80 flex items-center gap-2 text-xs font-semibold text-brand-navy">
+                <MapPin className="h-4 w-4 text-emerald-700 shrink-0" />
+                <span>Localização confirmada</span>
+              </div>
+              <div className="bg-white rounded-xl px-3.5 py-2.5 border border-gray-200/80 flex items-center gap-2 text-xs font-semibold text-brand-navy">
+                <PhoneCall className="h-4 w-4 text-brand-purple shrink-0" />
+                <span>Contacto directo</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* I. MAPA E EXPLORAÇÃO */}
+      <section className="py-12 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-brand-navy tracking-tight">
+                Explore no Mapa
+              </h2>
+              <p className="mt-1 text-sm sm:text-base text-slate-600">
+                Encontre imóveis em todas as províncias de Moçambique.
               </p>
+            </div>
+            <Link
+              to="/map"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-purple hover:text-brand-purple-hover transition-colors whitespace-nowrap"
+            >
+              <span>Abrir mapa completo</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <div className="rounded-2xl overflow-hidden border border-gray-200 shadow-sm">
+            <PropertyMap />
+          </div>
+        </div>
+      </section>
+
+      {/* J. CHAMADA FINAL */}
+      <section className="py-14 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-3xl bg-gradient-to-r from-[#f5e6fa] via-white to-[#f2ffd9] border border-brand-purple/25 p-8 sm:p-12 text-center shadow-xs">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-brand-navy mb-3">
+              Quer vender ou arrendar o seu imóvel?
+            </h2>
+            <p className="text-sm sm:text-lg text-slate-600 max-w-2xl mx-auto mb-7">
+              Junte-se a milhares de proprietários e alcance potenciais clientes em todo Moçambique.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link to="/add-property">
-                <Button size="lg" className="bg-brand-green text-white hover:bg-brand-green-hover font-bold px-8">
-                    Anunciar Agora (Grátis)
+                <Button size="lg" className="bg-brand-purple hover:bg-brand-purple-hover text-white font-bold px-8 rounded-xl shadow-sm">
+                  Anunciar Agora (Grátis)
                 </Button>
               </Link>
-          </motion.div>
+              <Link to="/contact">
+                <Button variant="outline" size="lg" className="border-emerald-700/30 bg-brand-green/40 hover:bg-brand-green text-brand-navy font-bold px-6 rounded-xl">
+                  Falar Connosco
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
       </section>
     </div>
   );
