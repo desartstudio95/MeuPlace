@@ -77,7 +77,7 @@ export function CategoryPage() {
       {loading ? (
         <LoadingScreen />
       ) : filteredProperties.length > 0 ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
           {filteredProperties.map(property => (
             <PropertyCard key={property.id} property={property} />
           ))}

@@ -130,14 +130,28 @@ export function ResortDetails() {
     );
   }
 
+  const phoneNumber = resort.contact?.phone || '';
+  const emailAddress = resort.contact?.email || '';
+  const websiteUrl = resort.contact?.website || resort.social?.website || '';
+  const amenitiesList: string[] = Array.isArray(resort.amenities) ? resort.amenities : [];
+
   const handleBooking = (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!checkIn || !checkOut) return;
 
+    if (!phoneNumber) {
+      addNotification({
+        title: 'Contacto indisponível',
+        message: 'Este hotel não tem número de WhatsApp configurado. Utilize o email directo.',
+        type: 'info'
+      });
+      return;
+    }
+
     const message = `Olá! Gostaria de solicitar uma reserva para o resort *${resort.name}*.\n\n*Detalhes da Reserva:*\n📅 Check-in: ${checkIn}\n📅 Check-out: ${checkOut}\n👥 Hóspedes: ${guests}\n\nAguardo confirmação de disponibilidade e valores.`;
     
-    const whatsappUrl = `https://wa.me/${resort.contact.phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
+    const whatsappUrl = `https://wa.me/${phoneNumber.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
     
     window.open(whatsappUrl, '_blank');
     
@@ -217,19 +231,21 @@ export function ResortDetails() {
           </div>
 
           {/* Amenities */}
-          <div className="bg-white rounded-2xl p-6 sm:p-8 border border-gray-100 shadow-sm">
-            <h2 className="text-xl font-bold text-gray-900 mb-6">Comodidades</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {resort.amenities.map((amenity: string, idx: number) => (
-                <div key={idx} className="flex items-center gap-3 text-gray-700">
-                  <div className="bg-brand-green/10 p-1.5 rounded-full">
-                    <Check className="h-4 w-4 text-brand-green" />
+          {amenitiesList.length > 0 && (
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-gray-100 shadow-sm">
+              <h2 className="text-xl font-bold text-gray-900 mb-6">Comodidades</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {amenitiesList.map((amenity: string, idx: number) => (
+                  <div key={idx} className="flex items-center gap-3 text-gray-700">
+                    <div className="bg-brand-green/20 p-1.5 rounded-full">
+                      <Check className="h-4 w-4 text-emerald-700" />
+                    </div>
+                    <span className="font-medium">{amenity}</span>
                   </div>
-                  <span className="font-medium">{amenity}</span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Map Location */}
           <div className="bg-white rounded-2xl p-6 sm:p-8 border border-gray-100 shadow-sm">
@@ -241,7 +257,7 @@ export function ResortDetails() {
                   title: resort.name,
                   images: [resort.image],
                   currency: 'MZN',
-                  price: parseInt(resort.price.replace(/\D/g, '')) || 0,
+                  price: parseInt(String(resort.price || '').replace(/\D/g, '')) || 0,
                   location: resort.location,
                   coordinates: resort.coordinates || { lat: -25.9692, lng: 32.5732 },
                   description: resort.description,
@@ -250,7 +266,7 @@ export function ResortDetails() {
                   bedrooms: 1,
                   bathrooms: 1,
                   area: 0,
-                  features: resort.amenities,
+                  features: amenitiesList,
                   createdAt: new Date().toISOString()
                 } as Property]} 
                 height="100%" 
@@ -404,7 +420,7 @@ export function ResortDetails() {
                 </select>
               </div>
 
-              <Button type="submit" className="w-full bg-brand-green hover:bg-brand-green-hover text-white h-12 text-lg font-bold mt-2">
+              <Button type="submit" className="w-full bg-brand-purple hover:bg-brand-purple-hover text-white h-12 text-base font-bold mt-2 rounded-xl">
                 Solicitar Reserva
               </Button>
               <p className="text-xs text-center text-gray-500 mt-3">
@@ -414,29 +430,42 @@ export function ResortDetails() {
           </div>
 
           {/* Contact Info Card */}
-          <div className="bg-gray-50 rounded-2xl p-6 border border-gray-200">
-            <h3 className="font-bold text-gray-900 mb-4">Contactos Diretos</h3>
-            <div className="space-y-4">
-              <div className="flex items-center gap-3 text-gray-600">
-                <Phone className="h-5 w-5 text-brand-purple" />
-                <a href={`tel:${resort.contact.phone.replace(/\s/g, '')}`} className="hover:text-brand-purple transition-colors">
-                  {resort.contact.phone}
-                </a>
-              </div>
-              <div className="flex items-center gap-3 text-gray-600">
-                <Mail className="h-5 w-5 text-brand-purple" />
-                <a href={`mailto:${resort.contact.email}`} className="hover:text-brand-purple transition-colors">
-                  {resort.contact.email}
-                </a>
-              </div>
-              <div className="flex items-center gap-3 text-gray-600">
-                <Globe className="h-5 w-5 text-brand-purple" />
-                <a href={`https://${resort.contact.website}`} target="_blank" rel="noopener noreferrer" className="hover:text-brand-purple transition-colors">
-                  {resort.contact.website}
-                </a>
+          {(phoneNumber || emailAddress || websiteUrl) && (
+            <div className="bg-gray-50 rounded-2xl p-6 border border-gray-200">
+              <h3 className="font-bold text-gray-900 mb-4">Contactos Diretos</h3>
+              <div className="space-y-4">
+                {phoneNumber && (
+                  <div className="flex items-center gap-3 text-gray-600">
+                    <Phone className="h-5 w-5 text-brand-purple shrink-0" />
+                    <a href={`tel:${phoneNumber.replace(/\s/g, '')}`} className="hover:text-brand-purple transition-colors">
+                      {phoneNumber}
+                    </a>
+                  </div>
+                )}
+                {emailAddress && (
+                  <div className="flex items-center gap-3 text-gray-600">
+                    <Mail className="h-5 w-5 text-brand-purple shrink-0" />
+                    <a href={`mailto:${emailAddress}`} className="hover:text-brand-purple transition-colors truncate">
+                      {emailAddress}
+                    </a>
+                  </div>
+                )}
+                {websiteUrl && (
+                  <div className="flex items-center gap-3 text-gray-600">
+                    <Globe className="h-5 w-5 text-brand-purple shrink-0" />
+                    <a
+                      href={websiteUrl.startsWith('http') ? websiteUrl : `https://${websiteUrl}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-brand-purple transition-colors truncate"
+                    >
+                      {websiteUrl}
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

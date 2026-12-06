@@ -749,7 +749,7 @@ export function Properties() {
 
           {/* Estado de Carregamento (Skeleton Shimmer) */}
           {loading && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
               {Array.from({ length: 6 }).map((_, i) => (
                 <PropertyCardSkeleton key={i} />
               ))}
@@ -775,7 +775,7 @@ export function Properties() {
           {/* Grid de Imóveis Reais */}
           {!loading && !error && properties.length > 0 && (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
                 {properties.map(property => (
                   <PropertyCard key={property.id} property={property} />
                 ))}

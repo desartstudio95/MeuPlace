@@ -9,16 +9,7 @@ import { useNotifications } from '@/context/NotificationContext';
 import { Trash2, Edit2, Plus, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { LoadingScreen } from '@/components/LoadingScreen';
 
-export interface FeaturedAgent {
-  id: string;
-  name: string;
-  avatar: string;
-  rating: number;
-  reviews: number;
-  propertiesSold: number;
-  agency: string;
-  order?: number;
-}
+import { FeaturedAgent } from '@/types';
 
 export function FeaturedAgentsAdmin() {
   const { addNotification } = useNotifications();
@@ -130,6 +121,7 @@ export function FeaturedAgentsAdmin() {
           reviews,
           propertiesSold,
           agency,
+          isActive: true,
           order: agents.length
         });
         addNotification({ title: 'Sucesso', message: 'Agente adicionado com sucesso.', type: 'success' });
@@ -169,6 +161,15 @@ export function FeaturedAgentsAdmin() {
 
   const handleDelete = (id: string) => {
     setAgentToDelete(id);
+  };
+
+  const toggleActive = async (id: string, currentActive: boolean) => {
+    try {
+      await updateDoc(doc(db, 'featured_agents', id), { isActive: !currentActive });
+      setAgents(agents.map(a => a.id === id ? { ...a, isActive: !currentActive } : a));
+    } catch (error) {
+      console.error("Error toggling featured agent status:", error);
+    }
   };
 
   if (loading) return <LoadingScreen />;
@@ -249,27 +250,38 @@ export function FeaturedAgentsAdmin() {
           </div>
         ) : (
           <ul className="divide-y divide-gray-200">
-            {agents.map((agent) => (
-              <li key={agent.id} className="p-4 flex items-center justify-between hover:bg-gray-50">
-                <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 bg-white border rounded-full flex items-center justify-center overflow-hidden p-1">
-                    <img src={agent.avatar} alt={agent.name} className="h-full w-full object-cover" />
+            {agents.map((agent) => {
+              const active = agent.isActive !== false;
+              return (
+                <li key={agent.id} className="p-4 flex items-center justify-between hover:bg-gray-50">
+                  <div className="flex items-center gap-4">
+                    <div className="h-12 w-12 bg-white border rounded-full flex items-center justify-center overflow-hidden p-1">
+                      <img src={agent.avatar} alt={agent.name} className="h-full w-full object-cover" />
+                    </div>
+                    <div>
+                      <h4 className="text-lg font-medium text-gray-900">{agent.name}</h4>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-gray-500">{agent.agency}</span>
+                        <span className={`text-xs px-2 py-0.5 rounded-full ${active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'}`}>
+                          {active ? 'Em Destaque' : 'Oculto'}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="text-lg font-medium text-gray-900">{agent.name}</h4>
-                    <span className="text-sm text-gray-500">{agent.agency}</span>
+                  <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="sm" onClick={() => toggleActive(agent.id, active)}>
+                      {active ? 'Desativar' : 'Ativar'}
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => handleEdit(agent)} className="text-blue-600">
+                      <Edit2 className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => handleDelete(agent.id)} className="text-red-600">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="sm" onClick={() => handleEdit(agent)} className="text-blue-600">
-                    <Edit2 className="h-4 w-4" />
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => handleDelete(agent.id)} className="text-red-600">
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

@@ -140,7 +140,7 @@ export function UserDashboard() {
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-green"></div>
               </div>
             ) : favorites.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
                 {favorites.map(property => (
                   <PropertyCard key={property.id} property={property} />
                 ))}

@@ -640,9 +640,9 @@ export function ResortDashboard() {
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-green"></div>
                 </div>
               ) : myProperties.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
                   {myProperties.map((property) => (
-                    <div key={property.id} className="relative group">
+                    <div key={property.id} className="relative group min-w-0">
                       <PropertyCard property={property} />
                       <div className="absolute top-4 right-4 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                         <Link to={`/promote-property/${property.id}`}>

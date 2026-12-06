@@ -38,6 +38,11 @@ export interface Resort {
   gallery: string[];
   createdAt?: any;
   coordinates?: { lat: number; lng: number };
+  isActive?: boolean;
+  isPublished?: boolean;
+  isApproved?: boolean;
+  hidden?: boolean;
+  status?: string;
 }
 
 export interface PremiumAgency {
@@ -50,6 +55,30 @@ export interface PremiumAgency {
   isActive: boolean;
   order?: number;
   agentId?: string;
+}
+
+export interface FeaturedAgent {
+  id: string;
+  name: string;
+  avatar: string;
+  rating: number;
+  reviews: number;
+  propertiesSold: number;
+  agency: string;
+  order?: number;
+  isActive?: boolean;
+  userId?: string;
+}
+
+export interface HomepageSectionSettings {
+  visible: boolean;
+}
+
+export interface HomepageConfig {
+  eliteAgencies: HomepageSectionSettings;
+  featuredAgents: HomepageSectionSettings;
+  updatedAt?: string;
+  updatedBy?: string;
 }
 
 export interface User {

@@ -865,9 +865,9 @@ export function AgentDashboard() {
                   <h2 className="text-lg font-bold text-gray-900">{propertyLabel} Recentes</h2>
                   <Button variant="outline" size="sm" onClick={() => setActiveTab('properties')}>Ver Todos</Button>
                 </div>
-                <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
                   {myProperties.slice(0, 2).map(property => (
-                    <div key={property.id} className="relative group flex flex-col h-full">
+                    <div key={property.id} className="relative group flex flex-col h-full min-w-0">
                       <PropertyCard property={property} className="h-auto" />
                       <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
                         <Link to={`/edit-property/${property.id}`}>
@@ -897,9 +897,9 @@ export function AgentDashboard() {
                   <div className="flex justify-between items-center mb-6">
                     <h2 className="text-lg font-bold text-gray-900">{propertyLabel} Antigos</h2>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                  <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
                     {myProperties.slice(2).map(property => (
-                      <div key={property.id} className="relative group flex flex-col h-full">
+                      <div key={property.id} className="relative group flex flex-col h-full min-w-0">
                         <PropertyCard property={property} className="h-auto" />
                         <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
                           <Link to={`/edit-property/${property.id}`}>

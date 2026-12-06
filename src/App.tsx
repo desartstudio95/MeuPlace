@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { Home } from '@/pages/Home';
 import { Properties } from '@/pages/Properties';
+import { Hotels } from '@/pages/Hotels';
 import { PropertyDetails } from '@/pages/PropertyDetails';
 import { ResortDetails } from '@/pages/ResortDetails';
 import { AddProperty } from '@/pages/AddProperty';
@@ -52,6 +53,7 @@ import { AdminPages } from '@/pages/admin/Pages';
 import { SeoAudit } from '@/pages/admin/SeoAudit';
 import { AdminLogin } from '@/pages/admin/AdminLogin';
 import { AdminTools } from '@/pages/admin/Tools';
+import { HomepageManagement } from '@/pages/admin/HomepageManagement';
 
 // CRM V1 Pages
 import { CrmDashboard } from '@/pages/crm/CrmDashboard';
@@ -164,6 +166,7 @@ export default function App() {
             {/* Admin Routes */}
             <Route element={<ProtectedRoute requireRole="admin" />}>
               <Route path="/admin" element={<AdminLayout><AdminDashboard /></AdminLayout>} />
+              <Route path="/admin/homepage" element={<AdminLayout><HomepageManagement /></AdminLayout>} />
               <Route path="/admin/properties" element={<AdminLayout><AdminProperties /></AdminLayout>} />
               <Route path="/admin/quality" element={<AdminLayout><MarketplaceQualityDashboard /></AdminLayout>} />
               <Route path="/admin/agents" element={<AdminLayout><AdminAgents /></AdminLayout>} />
@@ -183,6 +186,8 @@ export default function App() {
                 <Routes>
                   <Route path="/" element={<Home />} />
                   <Route path="/properties" element={<Properties />} />
+                  <Route path="/hotels" element={<Hotels />} />
+                  <Route path="/resorts" element={<Hotels />} />
                   <Route path="/map" element={<MapSearch />} />
                   <Route path="/compare" element={<Compare />} />
                   <Route path="/properties/:id" element={<PropertyDetails />} />

@@ -220,7 +220,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
   return (
     <article
       id={`property-card-${property.id}`}
-      className={`group relative flex flex-col h-full rounded-2xl bg-white border transition-all duration-300 shadow-[0_2px_12px_rgba(15,36,71,0.05)] hover:shadow-[0_12px_28px_rgba(15,36,71,0.1)] hover:-translate-y-1 overflow-hidden ${
+      className={`group relative flex flex-col h-full w-full min-w-0 rounded-xl sm:rounded-2xl bg-white border transition-all duration-300 shadow-[0_2px_10px_rgba(15,36,71,0.05)] hover:shadow-[0_12px_28px_rgba(15,36,71,0.1)] hover:-translate-y-1 overflow-hidden ${
         isPromoted
           ? 'border-brand-purple/40 ring-1 ring-brand-purple/20'
           : 'border-gray-200/80 hover:border-brand-purple/40'
@@ -228,7 +228,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
     >
       {/* Imagem e Carrossel Interativo */}
       <div
-        className="relative w-full aspect-[16/10] bg-gray-100 overflow-hidden select-none cursor-grab active:cursor-grabbing"
+        className="relative w-full aspect-[4/3] sm:aspect-[16/10] bg-gray-100 overflow-hidden select-none cursor-grab active:cursor-grabbing"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         onMouseDown={handleMouseDown}
@@ -270,10 +270,10 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/25 pointer-events-none" />
 
         {/* Badges Flutuantes (Superior Esquerdo) */}
-        <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5 max-w-[78%] pointer-events-none">
+        <div className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 flex flex-wrap gap-1 max-w-[74%] pointer-events-none">
           {/* Tipo de Transação: Venda (Verde) / Arrendamento (Lilás) */}
           <span
-            className={`inline-flex items-center px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-md shadow-xs ${
+            className={`inline-flex items-center px-1.5 py-0.5 sm:px-2.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider rounded sm:rounded-md shadow-xs ${
               isRent
                 ? 'bg-brand-purple text-white'
                 : 'bg-brand-green text-brand-navy'
@@ -284,29 +284,29 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
 
           {/* Botão flutuante de destaque verde com efeito de piscar */}
           {isPromoted && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-brand-green/95 text-gray-950 text-[10px] font-extrabold rounded-md shadow-md border border-brand-green-hover animate-pulse-glow-green">
-              <span className="relative flex h-2 w-2">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 sm:px-2 bg-brand-green/95 text-gray-950 text-[9px] sm:text-[10px] font-extrabold rounded sm:rounded-md shadow-md border border-brand-green-hover animate-pulse-glow-green">
+              <span className="relative flex h-1.5 w-1.5 sm:h-2 sm:w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-600 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-800"></span>
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2 bg-emerald-800"></span>
               </span>
-              <Star className="w-2.5 h-2.5 fill-current text-gray-950" />
+              <Star className="w-2.5 h-2.5 fill-current text-gray-950 hidden sm:inline" />
               <span>Destaque</span>
             </span>
           )}
 
           {isVerified && (
             <span
-              className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-700/95 backdrop-blur-xs text-white text-[10px] font-semibold rounded-md shadow-xs"
+              className="inline-flex items-center gap-0.5 sm:gap-1 px-1.5 py-0.5 sm:px-2 bg-emerald-700/95 backdrop-blur-xs text-white text-[9px] sm:text-[10px] font-semibold rounded sm:rounded-md shadow-xs"
               title="Imóvel com documentação verificada pela equipa do MeuPlace"
             >
-              <BadgeCheck className="w-3 h-3 text-white" />
-              Verificado
+              <BadgeCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-white" />
+              <span className="hidden sm:inline">Verificado</span>
             </span>
           )}
 
           {freshness.freshnessState === 'fresh' && !isVerified && (
             <span
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-800/90 backdrop-blur-xs text-white text-[10px] font-medium rounded-md shadow-xs"
+              className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-800/90 backdrop-blur-xs text-white text-[10px] font-medium rounded-md shadow-xs"
               title={freshness.reason}
             >
               <Check className="w-2.5 h-2.5 text-white" />
@@ -315,28 +315,28 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
           )}
 
           {isNew && (
-            <span className="inline-flex items-center px-1.5 py-0.5 bg-brand-purple-light text-purple-900 text-[10px] font-bold rounded-md shadow-xs">
+            <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 bg-brand-purple-light text-purple-900 text-[10px] font-bold rounded-md shadow-xs">
               Novo
             </span>
           )}
 
           {statusLabel && (
-            <span className="inline-flex items-center px-2 py-0.5 bg-brand-navy/90 backdrop-blur-xs text-white text-[10px] font-bold uppercase tracking-wider rounded-md shadow-xs">
+            <span className="inline-flex items-center px-1.5 py-0.5 sm:px-2 bg-brand-navy/90 backdrop-blur-xs text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider rounded sm:rounded-md shadow-xs">
               {statusLabel}
             </span>
           )}
         </div>
 
         {/* Botão de Favorito (Superior Direito) */}
-        <div className="absolute top-3 right-3 z-10">
+        <div className="absolute top-2 right-2 sm:top-3 sm:right-3 z-10">
           <button
             type="button"
             onClick={handleFavoriteClick}
             aria-label={isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-            className="w-8 h-8 rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-brand-purple shadow-md backdrop-blur-xs flex items-center justify-center transition-all duration-200 active:scale-90 focus:outline-none focus:ring-2 focus:ring-brand-purple"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-brand-purple shadow-md backdrop-blur-xs flex items-center justify-center transition-all duration-200 active:scale-90 focus:outline-none focus:ring-2 focus:ring-brand-purple"
           >
             <Heart
-              className={`w-4 h-4 transition-colors ${
+              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-colors ${
                 isFav
                   ? 'fill-brand-purple text-brand-purple'
                   : 'text-slate-600 hover:text-brand-purple'
@@ -352,32 +352,32 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
               type="button"
               onClick={prevImage}
               aria-label="Imagem anterior"
-              className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-opacity z-10 focus:opacity-100"
+              className="absolute left-1.5 sm:left-2 top-1/2 -translate-y-1/2 p-1 sm:p-1.5 rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-opacity z-10 focus:opacity-100"
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
+              <ChevronLeft className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </button>
             <button
               type="button"
               onClick={nextImage}
               aria-label="Próxima imagem"
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-opacity z-10 focus:opacity-100"
+              className="absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 p-1 sm:p-1.5 rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-opacity z-10 focus:opacity-100"
             >
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </button>
 
-            <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1 z-10 pointer-events-none bg-black/35 px-2 py-0.5 rounded-full backdrop-blur-xs">
+            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1 z-10 pointer-events-none bg-black/35 px-1.5 sm:px-2 py-0.5 rounded-full backdrop-blur-xs">
               {images.slice(0, 5).map((_, idx) => (
                 <div
                   key={idx}
                   className={`h-1 rounded-full transition-all duration-300 ${
                     idx === currentImageIndex
-                      ? 'w-3.5 bg-brand-green shadow-xs'
+                      ? 'w-2.5 sm:w-3.5 bg-brand-green shadow-xs'
                       : 'w-1 bg-white/70'
                   }`}
                 />
               ))}
               {images.length > 5 && (
-                <span className="text-[9px] text-white/90 font-medium ml-0.5">
+                <span className="text-[8px] sm:text-[9px] text-white/90 font-medium ml-0.5">
                   +{images.length - 5}
                 </span>
               )}
@@ -386,16 +386,16 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
         )}
       </div>
 
-      {/* Conteúdo Limpo do Cartão */}
-      <div className="p-4 flex flex-col flex-grow justify-between gap-3 bg-white">
-        <div>
+      {/* Conteúdo Limpo e Compacto do Cartão */}
+      <div className="p-2.5 sm:p-4 flex flex-col flex-grow justify-between gap-2 sm:gap-3 bg-white min-w-0">
+        <div className="min-w-0">
           {/* Tipologia discreta */}
-          <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+          <div className="text-[9px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5 sm:mb-1 truncate">
             {property.category || 'Imóvel'}
           </div>
 
           {/* Título com Link Semântico */}
-          <h3 className="font-bold text-brand-navy text-[15px] leading-snug line-clamp-1 group-hover:text-brand-purple transition-colors mb-1">
+          <h3 className="font-bold text-brand-navy text-[13px] sm:text-[15px] leading-snug line-clamp-1 group-hover:text-brand-purple transition-colors mb-0.5 sm:mb-1">
             <Link
               to={`/properties/${property.id}`}
               onClick={() => trackPropertyEvent({
@@ -409,64 +409,64 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
             </Link>
           </h3>
 
-          {/* Localização */}
-          <div className="flex items-center text-slate-500 text-xs mb-2.5">
-            <MapPin className="w-3.5 h-3.5 mr-1 text-brand-purple flex-shrink-0" />
+          {/* Localização compacta */}
+          <div className="flex items-center text-slate-500 text-[11px] sm:text-xs mb-1.5 sm:mb-2.5 min-w-0">
+            <MapPin className="w-3 h-3 sm:w-3.5 sm:h-3.5 mr-1 text-brand-purple flex-shrink-0" />
             <span className="truncate">{property.location || 'Moçambique'}</span>
           </div>
 
-          {/* Preço em Lilás */}
-          <div className="text-lg font-extrabold text-purple-800 tracking-tight leading-tight">
+          {/* Preço em Lilás proporcional */}
+          <div className="text-sm sm:text-lg font-extrabold text-purple-800 tracking-tight leading-tight truncate">
             {formatPropertyPrice(property.price, property.currency, property.type)}
           </div>
         </div>
 
         {/* Características Reais + Botões de Acção */}
-        <div className="pt-3 border-t border-gray-100 flex flex-col gap-3 mt-auto">
+        <div className="pt-2 sm:pt-3 border-t border-gray-100 flex flex-col gap-2 sm:gap-3 mt-auto min-w-0">
           {hasAnyCharacteristics && (
-            <div className="flex flex-wrap items-center gap-y-1 gap-x-3 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center gap-y-1 gap-x-2 sm:gap-x-3 text-[10px] sm:text-xs text-slate-600">
               {hasBedrooms && (
-                <span className="inline-flex items-center gap-1">
-                  <Bed className="w-3.5 h-3.5 text-slate-400" />
+                <span className="inline-flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
+                  <Bed className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" />
                   {property.bedrooms} {property.bedrooms === 1 ? 'qto' : 'qtos'}
                 </span>
               )}
               {hasBathrooms && (
-                <span className="inline-flex items-center gap-1">
-                  <Bath className="w-3.5 h-3.5 text-slate-400" />
+                <span className="inline-flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
+                  <Bath className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" />
                   {property.bathrooms} WC
                 </span>
               )}
               {hasArea && (
-                <span className="inline-flex items-center gap-1">
-                  <Maximize className="w-3.5 h-3.5 text-slate-400" />
+                <span className="inline-flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
+                  <Maximize className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" />
                   {property.area} m²
                 </span>
               )}
               {hasParking && (
-                <span className="inline-flex items-center gap-1">
-                  <Car className="w-3.5 h-3.5 text-slate-400" />
+                <span className="inline-flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
+                  <Car className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" />
                   Estac.
                 </span>
               )}
             </div>
           )}
 
-          {/* Barra de Acções: [Comparar] e [Ver imóvel ->] */}
-          <div className="flex items-center gap-2">
+          {/* Barra de Acções Responsiva: empilha em smartphones estreitos (2 col) e alinha lado a lado >= sm */}
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleCompareClick}
               aria-label={comparing ? 'Remover este imóvel da comparação' : 'Comparar este imóvel'}
-              className={`px-3 py-2 text-xs font-semibold rounded-xl border transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-green ${
+              className={`px-2 sm:px-3 py-1.5 sm:py-2 text-[10px] sm:text-xs font-semibold rounded-lg sm:rounded-xl border transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-green whitespace-nowrap ${
                 comparing
                   ? 'bg-brand-green-light border-brand-green text-emerald-900'
                   : 'bg-white border-gray-200 text-slate-600 hover:bg-gray-50 hover:border-gray-300'
               }`}
             >
               {comparing ? (
-                <span className="inline-flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5 text-emerald-700 stroke-[2.5]" />
+                <span className="inline-flex items-center justify-center gap-1">
+                  <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-700 stroke-[2.5]" />
                   Comparando
                 </span>
               ) : (
@@ -478,10 +478,10 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
               type="button"
               onClick={handleCardNavigate}
               aria-label={`Ver detalhes do imóvel ${property.title}`}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-brand-purple bg-brand-purple-light/50 hover:bg-brand-purple-light border border-brand-purple/30 rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-brand-purple"
+              className="flex-1 inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-brand-purple bg-brand-purple-light/50 hover:bg-brand-purple-light border border-brand-purple/30 rounded-lg sm:rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-brand-purple whitespace-nowrap"
             >
               <span className="text-brand-purple font-extrabold">Ver imóvel</span>
-              <ArrowRight className="w-3.5 h-3.5 text-brand-purple stroke-[2.5]" />
+              <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-brand-purple stroke-[2.5]" />
             </button>
           </div>
         </div>
@@ -496,28 +496,28 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({
  */
 export const PropertyCardSkeleton: React.FC<{ className?: string }> = ({ className = '' }) => {
   return (
-    <div className={`rounded-2xl bg-white border border-gray-200/80 shadow-xs overflow-hidden flex flex-col h-full ${className}`}>
-      <div className="w-full aspect-[16/10] bg-gray-100 relative">
+    <div className={`w-full min-w-0 rounded-xl sm:rounded-2xl bg-white border border-gray-200/80 shadow-xs overflow-hidden flex flex-col h-full ${className}`}>
+      <div className="w-full aspect-[4/3] sm:aspect-[16/10] bg-gray-100 relative">
         <Skeleton className="w-full h-full rounded-none" />
       </div>
 
-      <div className="p-4 flex flex-col flex-grow justify-between gap-3 bg-white">
-        <div className="space-y-2">
-          <Skeleton className="h-3 w-20" />
-          <Skeleton className="h-4 w-4/5" />
+      <div className="p-2.5 sm:p-4 flex flex-col flex-grow justify-between gap-2 sm:gap-3 bg-white">
+        <div className="space-y-1.5 sm:space-y-2">
+          <Skeleton className="h-2.5 sm:h-3 w-16 sm:w-20" />
+          <Skeleton className="h-3.5 sm:h-4 w-4/5" />
           <Skeleton className="h-3 w-1/2" />
-          <Skeleton className="h-5 w-32 mt-1" />
+          <Skeleton className="h-4 sm:h-5 w-24 sm:w-32 mt-1" />
         </div>
 
-        <div className="pt-3 border-t border-gray-100 space-y-3 mt-auto">
-          <div className="flex gap-3">
-            <Skeleton className="h-3.5 w-14" />
-            <Skeleton className="h-3.5 w-12" />
-            <Skeleton className="h-3.5 w-12" />
+        <div className="pt-2 sm:pt-3 border-t border-gray-100 space-y-2 sm:space-y-3 mt-auto">
+          <div className="flex gap-2 sm:gap-3">
+            <Skeleton className="h-3 sm:h-3.5 w-12 sm:w-14" />
+            <Skeleton className="h-3 sm:h-3.5 w-10 sm:w-12" />
+            <Skeleton className="h-3 sm:h-3.5 w-10 sm:w-12" />
           </div>
-          <div className="flex gap-2">
-            <Skeleton className="h-8 w-24 rounded-xl" />
-            <Skeleton className="h-8 flex-1 rounded-xl" />
+          <div className="flex flex-col-reverse sm:flex-row gap-1.5 sm:gap-2">
+            <Skeleton className="h-7 sm:h-8 w-full sm:w-24 rounded-lg sm:rounded-xl" />
+            <Skeleton className="h-8 flex-1 rounded-lg sm:rounded-xl" />
           </div>
         </div>
       </div>

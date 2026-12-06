@@ -102,6 +102,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/hotels" className="text-slate-600 hover:text-brand-purple transition-colors">
+                  Hotéis & Resorts
+                </Link>
+              </li>
+              <li>
                 <Link to="/map" className="text-slate-600 hover:text-brand-purple transition-colors">
                   Mapa Interativo
                 </Link>

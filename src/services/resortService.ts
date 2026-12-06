@@ -1,4 +1,4 @@
-import { collection, doc, addDoc, updateDoc, deleteDoc, query, orderBy, getDocs, getDoc } from 'firebase/firestore';
+import { collection, doc, addDoc, updateDoc, deleteDoc, getDocs, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Resort } from '@/types';
 import { handleFirestoreError, OperationType } from '@/lib/firestoreUtils';
@@ -9,12 +9,21 @@ export const resortService = {
   async getResorts(): Promise<Resort[]> {
     const path = COLLECTION_NAME;
     try {
-      const q = query(collection(db, path), orderBy('createdAt', 'desc'));
-      const querySnapshot = await getDocs(q);
-      return querySnapshot.docs.map(doc => ({
+      const querySnapshot = await getDocs(collection(db, path));
+      const resorts = querySnapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
       })) as Resort[];
+      return resorts.sort((a, b) => {
+        const getTime = (val: any): number => {
+          if (!val) return 0;
+          if (typeof val?.toDate === 'function') return val.toDate().getTime();
+          if (typeof val?.seconds === 'number') return val.seconds * 1000;
+          const t = new Date(val).getTime();
+          return Number.isNaN(t) ? 0 : t;
+        };
+        return getTime(b.createdAt) - getTime(a.createdAt);
+      });
     } catch (error) {
       handleFirestoreError(error, OperationType.LIST, path);
       return [];

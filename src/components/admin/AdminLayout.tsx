@@ -14,7 +14,8 @@ import {
   BarChart,
   FileText,
   Database,
-  ShieldCheck
+  ShieldCheck,
+  LayoutTemplate
 } from 'lucide-react';
 
 interface AdminLayoutProps {
@@ -38,6 +39,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
   const navItems = [
     { name: 'Dashboard', path: '/admin', icon: LayoutDashboard },
+    { name: 'Gestão da Página Inicial', path: '/admin/homepage', icon: LayoutTemplate },
     { name: 'Imóveis', path: '/admin/properties', icon: Home },
     { name: 'Qualidade & Confiança', path: '/admin/quality', icon: ShieldCheck },
     { name: 'Agentes', path: '/admin/agents', icon: Users },

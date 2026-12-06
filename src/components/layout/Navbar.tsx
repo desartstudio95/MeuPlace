@@ -95,6 +95,9 @@ export function Navbar() {
               <Link to="/properties" className={navLinkClass(isActivePath('/properties'))}>
                 Imóveis
               </Link>
+              <Link to="/hotels" className={navLinkClass(isActivePath('/hotels'))}>
+                Hotéis
+              </Link>
               <Link to="/map" className={navLinkClass(isActivePath('/map'))}>
                 Mapa
               </Link>
@@ -286,6 +289,15 @@ export function Navbar() {
               onClick={() => setIsOpen(false)}
             >
               Imóveis
+            </Link>
+            <Link
+              to="/hotels"
+              className={`block px-3 py-2.5 rounded-xl text-sm font-medium ${
+                isActivePath('/hotels') ? 'bg-brand-purple-light text-brand-navy font-semibold' : 'text-slate-600 hover:bg-gray-50'
+              }`}
+              onClick={() => setIsOpen(false)}
+            >
+              Hotéis
             </Link>
             <Link
               to="/map"
