@@ -36,6 +36,7 @@ import { Input } from '@/components/ui/input';
 import { PropertyCard, PropertyCardSkeleton } from '@/components/PropertyCard';
 import { ResortCard, ResortCardSkeleton } from '@/components/ResortCard';
 import { PropertyMap } from '@/components/PropertyMap';
+import { HomeLowerShowcase } from '@/components/home/HomeLowerShowcase';
 import { LOCATIONS, CATEGORIES, Property, PremiumAgency, Resort, FeaturedAgent, HomepageConfig } from '@/types';
 import { collection, query, getDocs, limit, where, doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -1116,6 +1117,8 @@ export function Home() {
           </div>
         </div>
       </section>
+
+      <HomeLowerShowcase />
     </div>
   );
 }
